@@ -81,7 +81,13 @@ async function main() {
 
     const defaultResult = await compiler.compile('# Default');
     assert.ifError(defaultResult.error);
-    assert.match(defaultResult.html, /transition:\s*"slide"/);
+    assert.ok(defaultResult.html.includes('const defaultTransition = "none";'));
+    assert.match(defaultResult.html, /transition:\s*"none"/);
+
+    const metadataDefault = await compiler.compile('{\nauthor: "A"\ntitle: "T"\n}\n===\n# Test');
+    assert.ifError(metadataDefault.error);
+    assert.ok(metadataDefault.html.includes('const defaultTransition = "none";'));
+    assert.match(metadataDefault.html, /transition:\s*"none"/);
 
     const padded = await compiler.compile('{\nauthor: "A"\ntitle: "T"\ntransition: " slide "\n}\n===\n# Test');
     assert.ifError(padded.error);

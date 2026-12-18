@@ -19,6 +19,10 @@ async function main() {
         '<span class="highlight large" style="font-size: 20px; color: red"><strong>important</strong> and <em>urgent</em></span>'
     );
     assert.strictEqual(
+        format('[Content]{border-style: dashed; border: 2mm; border-color: blueviolet;}'),
+        '<span style="border-style: dashed; border-width: 2mm; border-color: blueviolet">Content</span>'
+    );
+    assert.strictEqual(
         format('**before [inside]{.some_class} after** [one]{color: rgba(1, 2, 3, 0.5)}[two]{--size: 20px}'),
         '<strong>before <span class="some_class">inside</span> after</strong> <span style="color: rgba(1, 2, 3, 0.5)">one</span><span style="--size: 20px">two</span>'
     );

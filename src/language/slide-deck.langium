@@ -37,9 +37,10 @@ Metadata:
     ('chalkboard-readonly' ':' chalkboardReadonly=STRING)? ('chalkboard-buttons' ':' chalkboardButtons=STRING)? 
     ('chalkboard-transition' ':' chalkboardTransition=STRING)? '}';
 
-// A separator starts or separates slides; a transition can override metadata.
+// A separator starts or separates slides; slide attributes can opt into transitions or animation.
 Slide:
-    (transition=TRANSITION_ATTR)? blocks+=Block+;
+    ((transition=TRANSITION_ATTR autoAnimate=AUTO_ANIMATE_ATTR?) |
+     (autoAnimate=AUTO_ANIMATE_ATTR transition=TRANSITION_ATTR?))? blocks+=Block+;
 
 Block:
     Quiz | lines+=LineContent+;
@@ -158,6 +159,9 @@ terminal MEDIA_LINE returns string:
 
 terminal TRANSITION_ATTR returns string:
     /\{transition:\s*["'][^"']+["']\}/;
+
+terminal AUTO_ANIMATE_ATTR returns string:
+    /\{auto-animate\}/;
 
 terminal FRAGMENT_ATTRS returns string:
     /\{animate:\s*["'][^"']+["'](?:\s+index:\s*\d+)?\}/;

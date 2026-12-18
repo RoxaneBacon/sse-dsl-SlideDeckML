@@ -133,7 +133,8 @@ export class LineContentHandler {
         }
 
         // Apply both classes and inline styles to the container div
-        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
+        const dataId = attrs.dataId !== undefined ? ` data-id="${this.elementGenerator.textProcessor.escapeHtml(attrs.dataId)}"` : '';
+        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${dataId}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
 
         for (const element of elements) {
             if (isFragmentElement(element)) {
@@ -250,7 +251,8 @@ export class LineContentHandler {
         }
 
         // Apply both classes and inline styles to the container div
-        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
+        const dataId = attrs.dataId !== undefined ? ` data-id="${this.elementGenerator.textProcessor.escapeHtml(attrs.dataId)}"` : '';
+        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${dataId}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
 
         for (const element of elements) {
             // Handle fragment elements (animations)

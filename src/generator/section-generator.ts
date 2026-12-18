@@ -53,8 +53,9 @@ export class SectionGenerator {
                 transitionAttr = ` data-transition="${textProcessor.escapeHtml(transitionValue)}"`;
             }
         }
+        const autoAnimateAttr = slide.autoAnimate ? ' data-auto-animate' : '';
 
-        return `        <section data-slide-index="${this.currentSlideIndex}"${transitionAttr}>\n${contentHTML}\n        </section>`;
+        return `        <section data-slide-index="${this.currentSlideIndex}"${transitionAttr}${autoAnimateAttr}>\n${contentHTML}\n        </section>`;
     }
 
     /**

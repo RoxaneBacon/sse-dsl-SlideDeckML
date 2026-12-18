@@ -30,7 +30,11 @@
           ".slidedeck",
           ".sdml"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/slidedeck-file.svg",
+          "dark": "./icons/slidedeck-file.svg"
+        }
       }
     ],
     "grammars": [
@@ -38,12 +42,6 @@
         "language": "slidedeck",
         "scopeName": "source.slidedeck",
         "path": "./vscode/slidedeck.tmLanguage.json"
-      }
-    ],
-    "snippets": [
-      {
-        "language": "slidedeck",
-        "path": "./vscode/slidedeck.code-snippets"
       }
     ],
     "commands": [
@@ -55,7 +53,7 @@
       {
         "command": "slidedeck.compileHtml",
         "title": "SlideDeck: Generate HTML",
-        "icon": "$(export)"
+        "icon": "$(file-code)"
       },
       {
         "command": "slidedeck.exportPdf",
@@ -73,22 +71,22 @@
         {
           "command": "slidedeck.openPreview",
           "when": "editorLangId == slidedeck",
-          "group": "navigation@1"
+          "group": "navigation@100"
         },
         {
           "command": "slidedeck.compileHtml",
           "when": "editorLangId == slidedeck",
-          "group": "navigation@2"
+          "group": "navigation@100"
         },
         {
           "command": "slidedeck.exportPdf",
           "when": "editorLangId == slidedeck",
-          "group": "navigation@3"
+          "group": "navigation@100"
         },
         {
           "command": "slidedeck.startPresentation",
           "when": "editorLangId == slidedeck",
-          "group": "navigation@4"
+          "group": "navigation@100"
         }
       ]
     },
@@ -158,6 +156,7 @@
     "moment": "^2.29.4",
     "open": "^8.4.0",
     "socket.io": "^4.5.4",
+    "vscode-css-languageservice": "^6.3.10",
     "vscode-languageclient": "^8.0.2",
     "vscode-languageserver": "^8.0.2",
     "vscode-uri": "^3.0.2"

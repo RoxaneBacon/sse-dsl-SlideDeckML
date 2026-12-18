@@ -4,6 +4,7 @@
 export interface ParsedStyleAttributes {
     inlineStyles: string;  // ` style="..."` or empty string
     classes: string;       // ` class="..."` or empty string
+    dataId?: string;
 }
 
 export interface FootnoteContent {
@@ -21,6 +22,25 @@ export function isFootnoteQuoteEnd(text: string, index: number): boolean {
  * Style parser for handling CSS style attributes with abstractions
  */
 export class StyleParser {
+    private normalizeBorderDeclaration(key: string, value: string): string {
+        if (key !== 'border') {
+            return `${key}: ${value}`;
+        }
+
+        const tokens = value.trim().split(/\s+/);
+        if (tokens.length !== 1) {
+            return `border: ${value}`;
+        }
+
+        const borderWidth = /^(?:0|thin|medium|thick|(?:\d+(?:\.\d*)?|\.\d+)(?:px|mm|cm|in|pt|pc|em|rem|ch|ex|vw|vh|vmin|vmax))$/i;
+        const borderStyle = /^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+        const token = tokens[0];
+
+        if (borderWidth.test(token)) return `border-width: ${value}`;
+        if (borderStyle.test(token)) return `border-style: ${value}`;
+        return `border-color: ${value}`;
+    }
+
     /**
      * Transform keywords mapping to CSS transform functions
      */
@@ -160,7 +180,7 @@ export class StyleParser {
                         return `top: ${value}px`;
                     } else {
                         // Regular CSS property
-                        return `${key}: ${value}`;
+                        return this.normalizeBorderDeclaration(key, value);
                     }
                 })
                 .filter(style => style !== null);
@@ -327,7 +347,7 @@ export class StyleParser {
                 value = value.slice(1, -1);
             }
             if (!value) return undefined;
-            styles.push(`${property[1]}: ${value}`);
+            styles.push(this.normalizeBorderDeclaration(property[1], value));
         }
         return classes.length || styles.length || note !== undefined || footnote !== undefined
             ? {classes, styles, note, footnote} : undefined;
@@ -363,12 +383,25 @@ export class StyleParser {
             return {inlineStyles: '', classes: ''};
         }
 
+        let dataId: string | undefined;
+        const parts = this.smartSplit(styleBlock.replace(/^\{|\}$/g, '').trim());
+        const styles = parts.filter(part => {
+            if (!/^data-id\s*:/.test(part)) return true;
+            const match = part.match(/^data-id\s*:\s*(['"])(.*?)\1$/);
+            if (!match || !match[2] || dataId !== undefined) {
+                throw new Error('A styled block data-id must be a single non-empty quoted value.');
+            }
+            dataId = match[2];
+            return false;
+        });
+
         try {
             // Extract classes first
-            const classes = this.parseClassAttributes(styleBlock);
+            const styleContent = dataId === undefined ? styleBlock : `{${styles.join('; ')}}`;
+            const classes = this.parseClassAttributes(styleContent);
 
             // Remove class syntax from style block before parsing styles
-            const styleOnly = styleBlock.replace(/\.([a-zA-Z][a-zA-Z0-9\-_]*)/g, '').trim();
+            const styleOnly = styleContent.replace(/\.([a-zA-Z][a-zA-Z0-9\-_]*)/g, '').trim();
 
             // Parse remaining styles using existing parseStyle method
             const inlineStyles = this.parseStyle(styleOnly);
@@ -378,7 +411,7 @@ export class StyleParser {
                 ? ` class="${classes.join(' ')}"`
                 : '';
 
-            return {inlineStyles, classes: classAttr};
+            return {inlineStyles, classes: classAttr, dataId};
         } catch (e) {
             return {inlineStyles: '', classes: ''};
         }

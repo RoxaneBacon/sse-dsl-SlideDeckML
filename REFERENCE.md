@@ -255,7 +255,8 @@ span instead applies to the reference text. Tooltips use the browser's native
 `title` behavior and may be inaccessible by keyboard or on touch devices.
 
 Set a presentation-wide transition in the metadata (after `logo` and `css`,
-when present). It defaults to `slide` if omitted. A transition at the start
+when present). It defaults to `none` if omitted; set `transition: "slide"`
+to restore the previous default. A transition at the start
 of an individual slide overrides the presentation setting. When navigating
 in either direction, the destination slide's transition applies to both the
 incoming and outgoing slides:
@@ -275,6 +276,41 @@ incoming and outgoing slides:
 
 Reveal.js mixed values such as `slide-in fade-out` retain their separate
 in/out effects, so the two sides can intentionally look different.
+
+Opt a slide into Reveal.js Auto-Animate with `{auto-animate}` at the start of
+the slide. Mark both slides in a pair; Reveal.js animates corresponding
+elements when moving between them. The marker can be combined with a
+slide-specific transition in either order:
+
+```sdml
+===
+{auto-animate}
+# Before
+The title stays in place.
+===
+{transition: "fade"} {auto-animate}
+# After
+The title stays in place, and this slide also uses a fade transition.
+```
+
+Reveal.js matches text by its content, but styled block containers need an
+explicit matching `data-id` to animate their background, size, or corners.
+Use the same non-empty quoted value on both blocks:
+
+```sdml
+===
+{auto-animate}
+::: {data-id: 'card'; background-color: '#2563eb'; width: '300px'; border-radius: '8px'}
+Card
+::: end
+===
+{auto-animate}
+::: {data-id: 'card'; background-color: '#e85d75'; width: '600px'; border-radius: '48px'}
+Card
+::: end
+```
+
+See `examples/sdml/23-auto-animate.slidedeck` for a card-to-banner example.
 
 Lists can be nested using Markdown-style indentation:
 
@@ -319,8 +355,10 @@ Visit ![our website] "https://example.com".
 ```
 
 The reserved label `QR` generates a QR code as before. Image and video syntax
-`![description](url)` is unchanged. Links accept HTTP(S), `mailto:`, relative
-paths and fragments; unsupported URL schemes produce a compilation error.
+`![description](url)` is unchanged. Links accept relative paths, fragments and
+application-specific URL schemes such as `mailto:`, `webcal:` and `webcals:`.
+Opening application links depends on the browser and installed handlers.
+The `javascript:`, `vbscript:` and `data:` schemes are rejected.
 Relative links are resolved by the browser against the generated HTML's
 location, and may not work in the live preview.
 
@@ -407,6 +445,11 @@ This starts a development server with its own browser editor and live preview.
 Edit there and press Ctrl+S to save; the server does not watch external edits.
 
 ### VS Code native editor and preview
+
+Completion suggests metadata fields in their required order, SlideDeck snippets
+in the relevant context, and CSS properties and values inside styled blocks,
+inline styles and the metadata `css` string. Use `Ctrl+Space` to request
+suggestions; snippets remain available by typing their `sdml-` prefixes.
 
 The VS Code extension lets you edit `.slidedeck` and `.sdml` files in the normal editor and view
 slides beside it, without starting the development server:
@@ -564,6 +607,7 @@ The `examples/` folder contains comprehensive examples demonstrating all feature
 | `19-integrated-ide.slidedeck` | Live code editor integration |
 | `20-qrcode.slidedeck` | QR code generation |
 | `21-quiz.slidedeck` | Interactive quiz system |
+| `23-auto-animate.slidedeck` | Auto-Animate card-to-banner example |
 | `complete-demo.slidedeck` | Comprehensive feature showcase |
 
 ## Interactive Quiz Server

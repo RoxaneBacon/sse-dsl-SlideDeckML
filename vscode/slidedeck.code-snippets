@@ -12,6 +12,7 @@
   "Styled block": { "prefix": "sdml-style", "body": ["::: {${1:color: 'red'}}", "${2:Content}", "::: end", "$0"], "description": "Block with CSS properties or classes" },
   "Animated fragment": { "prefix": "sdml-fragment", "body": ["::: {animate: \"${1:fade-in}\"}", "${2:Content}", "::: end", "$0"], "description": "Reveal content as an animated fragment" },
   "Slide transition": { "prefix": "sdml-transition", "body": "{transition: \"${1|none,fade,slide,convex,concave,zoom|}\"}", "description": "Override the transition at the beginning of a slide" },
+  "Auto-Animate": { "prefix": "sdml-auto-animate", "body": "{auto-animate}", "description": "Enable Auto-Animate at the beginning of a slide" },
   "Code block": { "prefix": "sdml-code", "body": ["```${1:javascript}", "${2:code}", "```", "$0"], "description": "Syntax-highlighted code block" },
   "Code block with highlights": { "prefix": "sdml-code-highlight", "body": ["```${1:javascript} [highlight:${2|line-by-line,block,function,class,all,none|}]", "${3:code}", "```", "$0"], "description": "Code block with reveal.js highlighting" },
   "Image or video": { "prefix": "sdml-media", "body": "![${1:description}](${2:path-or-url})", "description": "Insert an image or video" },

@@ -716,7 +716,7 @@ export class TextProcessor {
                     } else {
                         const url = link[2];
                         if (!url || /[\u0000-\u0020\u007f\\]/.test(url) ||
-                            (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url) && !/^(?:https?|mailto):/i.test(url))) {
+                            /^(?:javascript|vbscript|data):/i.test(url)) {
                             throw new Error(`Invalid hyperlink destination: ${url}`);
                         }
                         source += protect(`<a href="${this.escapeHtml(url)}">${this.processInlineText(link[1])}</a>`);

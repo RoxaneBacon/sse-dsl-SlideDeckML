@@ -16,16 +16,24 @@ async function main() {
         '<span class="highlight"><a href="https://example.com">site</a></span>');
     assert.strictEqual(format('![mail] "mailto:hello@example.com" ![local] "../slides.html" ![jump] "#/2"'),
         '<a href="mailto:hello@example.com">mail</a> <a href="../slides.html">local</a> <a href="#/2">jump</a>');
+    assert.strictEqual(format('![Calendar] "webcal://example.com/events.ics" ![Secure] "WEBCALS://example.com/events.ics"'),
+        '<a href="webcal://example.com/events.ics">Calendar</a> <a href="WEBCALS://example.com/events.ics">Secure</a>');
+    assert.strictEqual(format('![App] "my-app+demo:open?x=1&y=2" ![Phone] "tel:+12345"'),
+        '<a href="my-app+demo:open?x=1&amp;y=2">App</a> <a href="tel:+12345">Phone</a>');
     assert.strictEqual(format('![<unsafe>] "https://example.com/?a=<b>"'),
         '<a href="https://example.com/?a=&lt;b&gt;">&lt;unsafe&gt;</a>');
     assert.throws(() => format('![bad] "javascript:alert(1)"'), /Invalid hyperlink destination/);
+    assert.throws(() => format('![bad] "JaVaScRiPt:alert(1)"'), /Invalid hyperlink destination/);
     assert.throws(() => format('![bad] "java\tscript:alert(1)"'), /Invalid hyperlink destination/);
     assert.throws(() => format('![bad] "data:text/html,test"'), /Invalid hyperlink destination/);
+    assert.throws(() => format('![bad] "VBSCRIPT:msgbox(1)"'), /Invalid hyperlink destination/);
     assert.throws(() => format('![bad] ""'), /Invalid hyperlink destination/);
 
     const source = [
         '# ![Heading] "https://example.com"',
         '![Standalone] "https://example.com"',
+        '![webcals://calendar.example.com/user/EDT%20Catalyst] "webcals://calendar.example.com/user/EDT%20Catalyst"',
+        '![Open app] "my-app+demo:open"',
         'See ![one] "https://example.com/a" and ![two] "https://example.com/b".',
         '- ![List] "https://example.com"',
         '  - ![Nested] "mailto:a@example.com"',
@@ -44,6 +52,8 @@ async function main() {
     const expected = [
         '<h1><a href="https://example.com">Heading</a></h1>',
         '<p><a href="https://example.com">Standalone</a></p>',
+        '<p><a href="webcals://calendar.example.com/user/EDT%20Catalyst">webcals://calendar.example.com/user/EDT%20Catalyst</a></p>',
+        '<p><a href="my-app+demo:open">Open app</a></p>',
         'See <a href="https://example.com/a">one</a> and <a href="https://example.com/b">two</a>.',
         '<li><a href="https://example.com">List</a>',
         '<li><a href="mailto:a@example.com">Nested</a></li>',

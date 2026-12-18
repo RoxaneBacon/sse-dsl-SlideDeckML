@@ -6,7 +6,7 @@ import { isFragmentElement, isNestedStyledElement, isStyledElement } from '../la
 
 export function registerFenceHighlighting(): vscode.Disposable {
     const parser = createSlideDeckServices(NodeFileSystem).SlideDeck.parser.LangiumParser;
-    const colors = Array.from({ length: 6 }, (_, index) => vscode.window.createTextEditorDecorationType({
+    const colors = Array.from({ length: 3 }, (_, index) => vscode.window.createTextEditorDecorationType({
         color: new vscode.ThemeColor(`editorBracketHighlight.foreground${index + 1}`)
     }));
     const matching = vscode.window.createTextEditorDecorationType({

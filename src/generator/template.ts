@@ -13,7 +13,7 @@ export class TemplateGenerator {
     private css: string = ''
     private logo: string = ''
     private theme: string = 'white'
-    private transition: string = 'slide'
+    private transition: string = 'none'
     private sourceFilePath?: string;
     private footerEnabled = false;
     private hasCoverImage = false;
@@ -92,7 +92,7 @@ export class TemplateGenerator {
             this.theme = metadata.theme.replace(/^"|"$/g, '')
         }
         this.transition = metadata.transition === undefined
-            ? 'slide' : metadata.transition.replace(/^"|"$/g, '').trim();
+            ? 'none' : metadata.transition.replace(/^"|"$/g, '').trim();
         
         // Chalkboard configuration
         if (metadata.chalkboard) {

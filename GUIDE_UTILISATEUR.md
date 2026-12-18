@@ -38,6 +38,10 @@ Une présentation SlideDeck se compose de deux parties :
 {slides}
 ```
 
+Dans VS Code, la complétion propose les métadonnées dans leur ordre, les
+extraits `sdml-` selon le contexte, ainsi que les propriétés et valeurs CSS
+dans les styles et la métadonnée `css`. Utilisez `Ctrl+Espace` pour l'ouvrir.
+
 ### Exemple minimal
 
 ```sdml
@@ -93,7 +97,8 @@ Les métadonnées définissent les informations générales de votre présentati
 }
 ```
 
-La transition globale vaut `slide` par défaut. Les métadonnées suivent l'ordre
+La transition globale vaut `none` par défaut. Pour retrouver l'ancien
+comportement, indiquez `transition: "slide"`. Les métadonnées suivent l'ordre
 du tableau : placez `transition` après `logo` et `css` lorsqu'ils sont présents.
 Une transition placée au début d'une diapositive remplace la valeur globale
 pour cette diapositive. Lors de la navigation dans les deux sens, la transition
@@ -115,6 +120,41 @@ diapositive sortante :
 
 Les valeurs mixtes comme `slide-in fade-out` conservent leurs effets d'entrée
 et de sortie distincts.
+
+Pour activer Auto-Animate de Reveal.js, ajoutez `{auto-animate}` au début de
+chaque diapositive à animer. Reveal.js anime les éléments correspondants entre
+les deux diapositives. Ce marqueur peut être combiné avec une transition
+spécifique, dans l'un ou l'autre ordre :
+
+```sdml
+===
+{auto-animate}
+# Avant
+Le titre reste en place.
+===
+{auto-animate} {transition: "fade"}
+# Après
+Le titre reste en place et cette diapositive utilise aussi un fondu.
+```
+
+Reveal.js associe automatiquement les textes identiques, mais les blocs
+stylisés nécessitent un `data-id` identique pour animer leur conteneur :
+
+```sdml
+===
+{auto-animate}
+::: {data-id: 'carte'; background-color: '#2563eb'; width: '300px'; border-radius: '8px'}
+Carte
+::: end
+===
+{auto-animate}
+::: {data-id: 'carte'; background-color: '#e85d75'; width: '600px'; border-radius: '48px'}
+Carte
+::: end
+```
+
+La valeur doit être non vide et entourée de guillemets. Voir
+`examples/sdml/23-auto-animate.slidedeck` pour un exemple complet.
 
 ---
 
@@ -1062,6 +1102,7 @@ Consultez les exemples fournis dans le dossier `examples/sdml/` :
 - `13-chalkboard-simple.slidedeck` - Fonctionnalité tableau blanc
 - `16-fragments.slidedeck` - Animations de fragments
 - `17-transitions.slidedeck` - Transitions entre slides
+- `23-auto-animate.slidedeck` - Carte qui s'agrandit en bannière
 - `complete-demo.slidedeck` - Démonstration complète de toutes les fonctionnalités
 
 ### Templates prêts à l'emploi

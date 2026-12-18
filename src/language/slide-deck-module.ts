@@ -6,6 +6,7 @@ import {
 } from 'langium';
 import { SlideDeckGeneratedModule, SlideDeckGeneratedSharedModule } from './generated/module';
 import { isChoice, isEditor, isOutput } from './generated/ast';
+import { SlideDeckCompletionProvider } from './slide-deck-completion';
 
 class SlideDeckNameProvider extends DefaultNameProvider {
     override getName(node: AstNode): string | undefined {
@@ -54,6 +55,7 @@ class SlideDeckTokenBuilder extends DefaultTokenBuilder {
                 t.name === 'STYLE_DELIMITER' ||
                 t.name === 'STYLE_ATTRS' ||
                 t.name === 'TRANSITION_ATTR' ||
+                t.name === 'AUTO_ANIMATE_ATTR' ||
                 t.name === 'FRAGMENT_ATTRS' ||
                 t.name === 'SYNC_DELIMITER_KEEP' ||
                 t.name === 'SYNC_DELIMITER' ||
@@ -104,6 +106,9 @@ export const SlideDeckModule: Module<
     references: {
         NameProvider: () => new SlideDeckNameProvider(),
         ScopeProvider: services => new SlideDeckScopeProvider(services),
+    },
+    lsp: {
+        CompletionProvider: services => new SlideDeckCompletionProvider(services),
     },
 };
 
