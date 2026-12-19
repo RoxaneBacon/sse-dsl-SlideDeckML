@@ -55,7 +55,7 @@ const vscode = {
         activeTextEditor: editor,
         visibleTextEditors: [editor],
         showErrorMessage: message => { callbacks.error = message; },
-        showWarningMessage: message => { callbacks.warning = message; },
+        showWarningMessage: (message, ...options) => { callbacks.warning = message; return options.length ? Promise.resolve(callbacks.warningChoice) : undefined; },
         showTextDocument: async (doc, options) => { callbacks.open = { doc, options }; return editor; },
         onDidChangeTextEditorSelection: listen('selection'),
         createWebviewPanel: (type, title, column, options) => {
@@ -109,16 +109,20 @@ async function main() {
         .replace(/^<script>/, '').replace(/<\/script>$/, '');
     const handlers = {};
     const sent = [];
+    const buttons = {};
+    for (const id of ['sd-duplicate', 'sd-duplicate-animate']) {
+        buttons[id] = { addEventListener: (event, callback) => { buttons[id][event] = callback; } };
+    }
     class Element {
         constructor(interactive = false) { this.interactive = interactive; }
         closest() { return this.interactive ? this : null; }
     }
-    const currentSlide = { contains: target => target.inside !== false, getAttribute: () => '1' };
+    const currentSlide = { contains: target => target.inside !== false, getAttribute: () => '1', closest() { return this; } };
     const reveal = { isReady: () => true, slide() {}, on() {}, getCurrentSlide: () => currentSlide };
     vm.runInNewContext(bridge, {
         acquireVsCodeApi: () => ({ postMessage: message => sent.push(message) }),
         window: { Reveal: reveal, addEventListener: (type, handler) => { handlers[type] = handler; } },
-        document: { getElementById: () => null, addEventListener: (type, handler) => { handlers[type] = handler; } },
+        document: { getElementById: id => buttons[id] || null, addEventListener: (type, handler) => { handlers[type] = handler; } },
         Reveal: reveal,
         Element
     });
@@ -136,6 +140,14 @@ async function main() {
     assert.strictEqual(editor.revealedRange.start.line, 2);
     assert.strictEqual(callbacks.open.options.viewColumn, 1);
     assert.strictEqual(callbacks.open.options.preserveFocus, false);
+    buttons['sd-duplicate'].click();
+    buttons['sd-duplicate-animate'].click();
+    assert.deepStrictEqual(sent.slice(-2).map(message => [message.type, message.slide, message.animate]),
+        [['duplicateSlide', 1, false], ['duplicateSlide', 1, true]]);
+    reveal.getCurrentSlide = () => ({ closest: () => currentSlide });
+    buttons['sd-duplicate'].click();
+    assert.strictEqual(sent[sent.length - 1].slide, 1);
+    reveal.getCurrentSlide = () => currentSlide;
     callbacks.open = undefined;
     callbacks.message({ type: 'revealSource', index: -1, revision: navigation.revision });
     callbacks.message({ type: 'revealSource', index: 50, revision: navigation.revision });
@@ -291,6 +303,28 @@ async function main() {
     editor.selection.active.line = 7;
     callbacks.selection({ textEditor: editor, selections: [editor.selection] });
     assert.deepStrictEqual(messages.pop(), { type: 'slide', index: 1 });
+
+    document.text = '{auto-animate}\n# First\n===\n::: {color: red}\nSecond\n::: end';
+    document.version++;
+    callbacks.change({ document });
+    await sleep(600);
+    callbacks.message({ type: 'ready' });
+    messages.pop();
+    const duplicateRevision = Number(panel.webview.html.match(/height: drawingSize\.height, strokes, revision: (\d+)/)[1]);
+    callbacks.warningChoice = undefined;
+    callbacks.message({ type: 'duplicateSlide', slide: 1, animate: true, revision: duplicateRevision });
+    await sleep(0);
+    assert.match(callbacks.warning, /adjacent slide/);
+    assert.strictEqual((document.text.match(/data-id:/g) || []).length, 0);
+    callbacks.warningChoice = 'Duplicate anyway';
+    callbacks.message({ type: 'duplicateSlide', slide: 1, animate: true, revision: duplicateRevision });
+    await sleep(0);
+    assert.strictEqual((document.text.match(/data-id:/g) || []).length, 2);
+    callbacks.message({ type: 'duplicateSlide', slide: 1, animate: false, revision: duplicateRevision });
+    assert.match(callbacks.warning, /out of date/);
+    await sleep(600);
+    callbacks.message({ type: 'ready' });
+    assert.deepStrictEqual(messages.pop(), { type: 'slide', index: 2 });
 
     const originalCompile = CompilerService.prototype.compile;
     CompilerService.prototype.compile = async function(source, ...args) {

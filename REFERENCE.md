@@ -502,6 +502,21 @@ extension host after rebuilding extension code.
 The embedded preview does not update the URL hash while navigating; generated
 standalone presentations retain reveal.js URL-hash navigation.
 
+Use **Duplicate** in the preview toolbar to copy the current slide immediately
+after itself. The copy has no `{auto-animate}` marker, even if the original
+does. **Duplicate + animate** enables Auto-Animate on both slides and adds
+matching `data-id` attributes to styled blocks that do not already have one.
+Existing slide transitions are preserved. When enabling Auto-Animate would also
+affect an adjacent slide, a confirmation appears first.
+
+The duplicate opens in the preview and the source changes as one undoable edit;
+save the source to keep them. The toolbar also works on quiz sub-slides, where
+it duplicates the enclosing source slide. Output IDs declared on the copied
+slide are renamed in the copy, together with its local editor references;
+references to outputs elsewhere remain unchanged. Save or clear unsaved
+drawings before duplicating. If the preview is stale, fix errors and wait for
+it to refresh first.
+
 Embedded code editors require internet access to load Monaco and, for Python
 and SQL, their execution runtimes. If the editor cannot load, check your
 connection and reload the presentation.

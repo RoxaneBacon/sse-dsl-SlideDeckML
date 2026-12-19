@@ -5,6 +5,7 @@ import { CompilerService } from '../services/compiler-service';
 import { getImageOffset, withImageOffset, withImageSize } from '../generator/image-position';
 import { getBlockOffset, withBlockOffset, withAnnotationScale } from '../generator/block-position';
 import { annotationSvg, validateAnnotations } from './annotation';
+import { duplicateSlide } from './duplicate-slide';
 
 export class PreviewManager implements vscode.Disposable {
     private readonly panels = new Map<string, SlidePreview>();
@@ -52,6 +53,7 @@ class SlidePreview implements vscode.Disposable {
     private layoutMode = false;
     private pendingSlide: number | undefined;
     private savingAnnotations = false;
+    private duplicatingSlide = false;
 
     constructor(private readonly document: vscode.TextDocument, private readonly editorColumn: vscode.ViewColumn | undefined, onDispose: () => void) {
         const roots = (vscode.workspace.workspaceFolders || []).map(folder => folder.uri);
@@ -104,10 +106,57 @@ class SlidePreview implements vscode.Disposable {
                     void vscode.window.showWarningMessage(message.text);
                 } else if (message && message.type === 'saveAnnotations') {
                     void this.saveAnnotations(message);
+                } else if (message && message.type === 'duplicateSlide') {
+                    void this.duplicateSlide(message);
                 }
             })
         );
         this.schedule();
+    }
+
+    private async duplicateSlide(message: { revision: unknown; slide: unknown; animate: unknown }): Promise<void> {
+        if (this.duplicatingSlide) return;
+        if (typeof message.slide !== 'number' || !Number.isInteger(message.slide) ||
+            message.slide < 0 || message.slide >= this.startLines.length || typeof message.animate !== 'boolean') {
+            void vscode.window.showWarningMessage('Cannot duplicate an invalid slide.');
+            return;
+        }
+        if (message.revision !== this.displayedRevision || this.document.version !== this.compiledVersion) {
+            void vscode.window.showWarningMessage('The preview is out of date. Wait for it to update before duplicating a slide.');
+            return;
+        }
+        this.duplicatingSlide = true;
+        try {
+            const source = this.document.getText();
+            const version = this.document.version;
+            const newline = this.document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+            const duplication = duplicateSlide(source, message.slide, message.animate, newline);
+            if (duplication.affectsAdjacentAnimation) {
+                const choice = await vscode.window.showWarningMessage(
+                    'Enabling Auto-Animate here will also animate a transition to or from an adjacent slide.',
+                    { modal: true }, 'Duplicate anyway'
+                );
+                if (choice !== 'Duplicate anyway') return;
+            }
+            if (this.disposed || version !== this.document.version || message.revision !== this.displayedRevision) {
+                void vscode.window.showWarningMessage('The preview is out of date. Wait for it to update before duplicating a slide.');
+                return;
+            }
+            const edit = new vscode.WorkspaceEdit();
+            edit.replace(this.document.uri, new vscode.Range(
+                this.document.positionAt(duplication.start), this.document.positionAt(duplication.end)
+            ), duplication.replacement);
+            this.pendingSlide = message.slide + 1;
+            if (!await vscode.workspace.applyEdit(edit)) {
+                this.pendingSlide = undefined;
+                void vscode.window.showErrorMessage('Could not duplicate the slide in the source file.');
+            }
+        } catch (error) {
+            this.pendingSlide = undefined;
+            void vscode.window.showErrorMessage(`Could not duplicate the slide: ${error instanceof Error ? error.message : String(error)}`);
+        } finally {
+            this.duplicatingSlide = false;
+        }
     }
 
     private async resizeAnnotation(message: { revision: unknown; id: unknown; x: unknown; y: unknown; originX: unknown; originY: unknown; slide: unknown }): Promise<void> {
@@ -404,15 +453,22 @@ body.sd-layout-mode .sd-annotation-layer { outline: none; }
 .sd-annotation-hit { position: fixed; z-index: 99990; box-sizing: border-box; border: 1px dashed #19a7ff; cursor: move; touch-action: none; }
 .sd-annotation-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; background: #007acc; border: 1px solid white; cursor: nwse-resize; }
 #sd-resize-image { position: fixed; z-index: 99997; width: 14px; height: 14px; padding: 0; border: 1px solid white; background: #007acc; cursor: nwse-resize; touch-action: none; }
-#sd-layout-toggle { position: fixed; top: 8px; right: 8px; z-index: 99998; padding: 6px 10px; background: #222; color: white; border: 1px solid #aaa; border-radius: 4px; cursor: pointer; }
-#sd-layout-toggle[aria-pressed="true"] { background: #075b8d; }
-#sd-annotation-toolbar { position: fixed; top: 42px; right: 8px; z-index: 99998; background: #222; color: white; padding: 6px; border-radius: 4px; display: flex; gap: 5px; align-items: center; }
-#sd-annotation-toolbar button, #sd-annotation-toolbar select, #sd-annotation-toolbar input { font: 13px sans-serif; }
-#sd-annotation-toolbar [hidden] { display: none; }
-#sd-annotation-toolbar button[aria-pressed="true"] { background: #075b8d; color: white; }
+#sd-preview-toolbar { position: fixed; top: 8px; right: 8px; z-index: 99998; max-width: calc(100vw - 16px); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 6px; border: 1px solid var(--vscode-panel-border, #888); border-radius: 4px; background: var(--vscode-editor-background, #222); color: var(--vscode-foreground, white); font: 13px var(--vscode-font-family, sans-serif); }
+#sd-preview-toolbar button, #sd-preview-toolbar select, #sd-preview-toolbar input { font: inherit; }
+#sd-preview-toolbar button { padding: 5px 8px; border: 1px solid transparent; border-radius: 3px; cursor: pointer; background: var(--vscode-button-secondaryBackground, #444); color: var(--vscode-button-secondaryForeground, white); }
+#sd-preview-toolbar button:hover { background: var(--vscode-button-secondaryHoverBackground, #555); }
+#sd-preview-toolbar button[aria-pressed="true"] { background: var(--vscode-button-background, #075b8d); color: var(--vscode-button-foreground, white); }
+#sd-preview-toolbar :focus-visible { outline: 2px solid var(--vscode-focusBorder, #007acc); outline-offset: 1px; }
+#sd-preview-toolbar select, #sd-preview-toolbar input { background: var(--vscode-input-background, #333); color: var(--vscode-input-foreground, white); border: 1px solid var(--vscode-input-border, #888); }
+#sd-preview-toolbar [hidden] { display: none; }
+#sd-draw-controls:not([hidden]) { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .sd-annotation-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 9999; touch-action: none; }
-</style><button id="sd-resize-image" type="button" hidden aria-label="Resize selected image" title="Drag to resize; hold Shift to preserve proportions"></button><button id="sd-layout-toggle" type="button" aria-pressed="${this.layoutMode}" title="Drag images or styled blocks; Shift-drag an image to move its surrounding block">Edit layout</button>
-<div id="sd-annotation-toolbar"><button id="sd-draw-toggle" type="button" aria-pressed="false">Draw</button>
+</style><button id="sd-resize-image" type="button" hidden aria-label="Resize selected image" title="Drag to resize; hold Shift to preserve proportions"></button>
+<div id="sd-preview-toolbar" role="toolbar" aria-label="Slide preview tools">
+<button id="sd-layout-toggle" type="button" aria-pressed="${this.layoutMode}" title="Drag images or styled blocks; Shift-drag an image to move its surrounding block">Edit layout</button>
+<button id="sd-draw-toggle" type="button" aria-pressed="false">Draw</button>
+<button id="sd-duplicate" type="button" title="Duplicate the current slide">Duplicate</button>
+<button id="sd-duplicate-animate" type="button" title="Duplicate and enable Auto-Animate on both slides">Duplicate + animate</button>
 <span id="sd-draw-controls" hidden><label>Tool <select id="sd-draw-tool"><option value="pen">Pen</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="arrow">Arrow</option></select></label>
 <label>Color <input id="sd-draw-color" type="color" value="#ff3333"></label>
 <label>Width <input id="sd-draw-width" type="number" value="4" min="1" max="30" style="width: 46px"></label>
@@ -592,8 +648,24 @@ body.sd-layout-mode .sd-annotation-layer { outline: none; }
     }
     function currentIndex() {
         const current = window.Reveal && Reveal.isReady() && Reveal.getCurrentSlide();
-        const value = current && current.getAttribute('data-slide-index');
-        return value !== null && /^\\d+$/.test(value) ? Number(value) : null;
+        const slideSection = current && current.closest('section[data-slide-index]');
+        const value = slideSection && slideSection.getAttribute('data-slide-index');
+        return value != null && /^\\d+$/.test(value) ? Number(value) : null;
+    }
+    for (const [id, animate] of [['sd-duplicate', false], ['sd-duplicate-animate', true]]) {
+        const button = document.getElementById(id);
+        if (button) button.addEventListener('click', () => {
+            if (saving || drawing || strokes.length) {
+                vscode.postMessage({ type: 'layoutError', text: 'Save or clear your drawings before duplicating a slide.' });
+                return;
+            }
+            const index = currentIndex();
+            if (index === null) {
+                vscode.postMessage({ type: 'layoutError', text: 'Wait for the presentation to load before duplicating a slide.' });
+                return;
+            }
+            vscode.postMessage({ type: 'duplicateSlide', slide: index, animate, revision: ${revision} });
+        });
     }
     function makeCanvas() {
         const current = Reveal.getCurrentSlide(), index = currentIndex();

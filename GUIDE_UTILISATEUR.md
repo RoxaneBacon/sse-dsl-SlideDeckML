@@ -42,6 +42,15 @@ Dans VS Code, la complétion propose les métadonnées dans leur ordre, les
 extraits `sdml-` selon le contexte, ainsi que les propriétés et valeurs CSS
 dans les styles et la métadonnée `css`. Utilisez `Ctrl+Espace` pour l'ouvrir.
 
+Dans la prévisualisation VS Code, **Duplicate** copie la diapositive active
+sans Auto-Animate sur la copie. **Duplicate + animate** active Auto-Animate sur
+les deux diapositives et ajoute si nécessaire des `data-id` identiques à leurs
+blocs stylés. Les transitions existantes sont conservées ; une confirmation
+avertit si une diapositive voisine serait également animée. La copie s'ouvre
+dans la prévisualisation et la modification est annulable en une seule fois.
+Enregistrez le fichier pour la conserver et enregistrez ou effacez les dessins
+en cours avant de dupliquer.
+
 ### Exemple minimal
 
 ```sdml
