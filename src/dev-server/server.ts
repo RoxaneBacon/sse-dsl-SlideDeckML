@@ -36,13 +36,13 @@ export class DevServer {
 
     private setupRoutes(): void {
         // Main page
-        this.app.get('/', (req, res) => {
+        this.app.get('/', (_req, res) => {
             const publicDir = path.join(__dirname, '../../src/dev-server/public');
             res.sendFile(path.join(publicDir, 'index.html'));
         });
 
         // Get initial content
-        this.app.get('/api/initial-content', (req, res) => {
+        this.app.get('/api/initial-content', (_req, res) => {
             res.json({
                 content: this.initialContent,
                 filePath: this.options.initialFile || null
@@ -53,11 +53,7 @@ export class DevServer {
         this.app.post('/api/compile', async (req, res) => {
             try {
                 const { content, cursorLine } = req.body;
-                const result = await this.compiler.compile(
-                    content,
-                    cursorLine,
-                    this.options.initialFile
-                );
+                const result = await this.compilePreview(content, cursorLine);
                 res.json(result);
             } catch (error) {
                 res.status(500).json({
@@ -103,11 +99,7 @@ export class DevServer {
             // Handle compilation requests via WebSocket
             socket.on('compile', async (data: { content: string, cursorLine?: number }) => {
                 try {
-                    const result = await this.compiler.compile(
-                        data.content,
-                        data.cursorLine,
-                        this.options.initialFile
-                    );
+                    const result = await this.compilePreview(data.content, data.cursorLine);
                     socket.emit('compilation-result', result);
                 } catch (error) {
                     socket.emit('compilation-error', {
@@ -120,6 +112,10 @@ export class DevServer {
                 console.log('Client disconnected');
             });
         });
+    }
+
+    private compilePreview(content: string, cursorLine?: number) {
+        return this.compiler.compile(content, cursorLine, this.options.initialFile, { imageLightbox: false });
     }
 
     async start(): Promise<void> {
@@ -138,7 +134,7 @@ export class DevServer {
 
         return new Promise((resolve) => {
             this.httpServer.listen(this.options.port, () => {
-                console.log(`\n🚀 SlideDeckML Dev Server running!`);
+                console.log(`\n🚀 SlideDeck Dev Server running!`);
                 console.log(`📝 Editor: http://localhost:${this.options.port}`);
                 console.log(`\nPress Ctrl+C to stop\n`);
                 resolve();
@@ -147,7 +143,7 @@ export class DevServer {
     }
 
     private getDefaultContent(): string {
-        return `# Welcome to SlideDeckML
+        return `# Welcome to SlideDeck
 
 This is your first slide!
 

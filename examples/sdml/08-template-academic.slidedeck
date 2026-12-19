@@ -1,0 +1,106 @@
+@import "../templates/academic/academic-header.slidedeck"
+{
+    author: "Dr. Sarah Johnson"
+    title: "Introduction to Machine Learning"
+}
+===
+::: {text-align: 'center'}
+# Introduction to Machine Learning
+
+## CS 401 - Fall 2025
+
+### Dr. Sarah Johnson
+
+Computer Science Department
+
+September 15, 2025
+::: end
+
+===
+# Agenda
+
+1. Introduction
+2. What is Machine Learning?
+3. Types of Learning
+4. Key Algorithms
+5. Real-World Applications
+6. Conclusion
+
+===
+# Introduction
+
+## Welcome to ML
+
+This course will introduce you to the fundamentals of machine learning
+
+- Understanding core concepts
+- Practical implementations
+- Real-world applications
+
+===
+# What is Machine Learning?
+
+## Definition
+
+Machine Learning is a subset of artificial intelligence that enables systems to learn and improve from experience without being explicitly programmed.
+
+::: {background: '#f8f9fa'; padding: '20px'; border-radius: '10px'}
+> Machine learning is the science of getting computers to act without being explicitly programmed. - Andrew Ng
+::: end
+
+===
+# Types of Learning
+
+## Three Main Categories
+
+::: {display: 'grid'; grid-template-columns: '1fr 1fr 1fr'; gap: '1.5em'}
+
+### Supervised
+Learning from labeled data
+- Classification
+- Regression
+
+### Unsupervised
+Finding patterns in unlabeled data
+- Clustering
+- Dimensionality reduction
+
+### Reinforcement
+Learning through trial and error
+- Game playing
+- Robotics
+
+::: end
+
+===
+# Key Algorithms
+
+## Essential ML Techniques
+
+1. **Linear Regression** - Predicting continuous values
+2. **Decision Trees** - Classification and regression
+3. **Neural Networks** - Deep learning foundation
+4. **K-Means** - Clustering algorithm
+5. **Random Forest** - Ensemble method
+
+===
+# Applications
+
+## Real-World Use Cases
+
+- **Healthcare**: Disease diagnosis and prediction
+- **Finance**: Fraud detection and trading
+- **Retail**: Recommendation systems
+- **Transportation**: Autonomous vehicles
+- **Natural Language**: Chatbots and translation
+
+===
+::: {text-align: 'center'}
+# Thank You
+
+## Questions?
+
+sarah.johnson@university.edu
+
+Office Hours: Mon/Wed 2-4pm
+::: end

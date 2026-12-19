@@ -1,0 +1,189 @@
+{
+    author: "SlideDeckML Team"
+    title: "Fragment Animations Demo"
+    theme: "black"
+}
+
+# Fragment Animations
+
+This presentation demonstrates **fragment animations** for incremental reveals.
+
+Use the simple `{animate: "effect"}` syntax!
+
+===
+
+# Basic Fragments
+
+::: {animate: "fade-in"}
+This text will fade in
+::: end
+
+::: {animate: "fade-in"}
+This text will also fade in (on next step)
+::: end
+
+::: {animate: "fade-in"}
+And this one too!
+::: end
+
+===
+
+# Fragment Styles
+
+::: {animate: "fade-out"}
+This will fade out
+::: end
+
+::: {animate: "fade-up"}
+This will slide up while fading in
+::: end
+
+::: {animate: "highlight-red"}
+This will turn red
+::: end
+
+::: {animate: "grow"}
+This will grow
+::: end
+
+===
+
+# More Fragment Effects
+
+::: {animate: "fade-in-then-out"}
+Fade in, then out
+::: end
+
+::: {animate: "fade-in-then-semi-out"}
+Fade in, then semi out
+::: end
+
+::: {animate: "shrink"}
+This will shrink
+::: end
+
+::: {animate: "strike"}
+This will be struck through
+::: end
+
+===
+
+# Highlight Effects
+
+::: {animate: "highlight-blue"}
+Highlight blue
+::: end
+
+::: {animate: "highlight-green"}
+Highlight green
+::: end
+
+::: {animate: "highlight-current-red"}
+Highlight red, then back
+::: end
+
+::: {animate: "semi-fade-out"}
+Semi fade out (50%)
+::: end
+
+===
+
+# Nested Fragments
+
+::: {animate: "fade-in"}
+::: {animate: "highlight-red"}
+::: {animate: "semi-fade-out"}
+Fade in > Turn red > Semi fade out
+::: end
+::: end
+::: end
+
+===
+
+# Multiple Effects
+
+You can combine multiple effects in one animation:
+
+::: {animate: "fade-up highlight-blue"}
+This fades up AND turns blue!
+::: end
+
+::: {animate: "grow highlight-green"}
+This grows AND turns green!
+::: end
+
+===
+
+# Custom Order
+
+::: {animate: "fade-in" index: 3}
+Appears last (index 3)
+::: end
+
+::: {animate: "fade-in" index: 1}
+Appears first (index 1)
+::: end
+
+::: {animate: "fade-in" index: 2}
+Appears second (index 2)
+::: end
+
+===
+
+# Fragment Lists
+
+Unordered list with fragments:
+
+::: {animate: "fade-in"}
+- First item
+- Second item
+::: end
+
+::: {animate: "fade-in"}
+- Third item
+- Fourth item
+::: end
+
+===
+
+# Mixed Content
+
+::: {animate: "fade-in"}
+## This header appears first
+::: end
+
+::: {animate: "highlight-blue"}
+This paragraph appears second and turns blue
+::: end
+
+::: {animate: "fade-up"}
+![Demo Image](https://placehold.co/400x300)
+::: end
+
+===
+
+# Code with Fragments
+
+::: {animate: "fade-in"}
+```javascript
+function hello() {
+    console.log("This code appears first");
+}
+```
+::: end
+
+::: {animate: "highlight-green"}
+The code will appear, then this text turns green!
+::: end
+
+===
+
+::: {text-align: 'center'; color: '#3498db'; font-size: '64px'}
+# Try It!
+::: end
+
+::: {text-align: 'center'; font-size: '24px'; color: '#7f8c8d'}
+::: {animate: "fade-in"}
+Press **Space** or **Arrow keys** to step through fragments
+::: end
+::: end

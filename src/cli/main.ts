@@ -4,25 +4,20 @@ import { Command } from 'commander';
 import * as fs from 'fs';
 import * as path from 'path';
 import open from 'open';
-import type { Presentation } from '../language/generated/ast';
-import { HtmlGenerator } from '../generator/html-generator';
-import {createSlideDeckMlServices} from "../language/slide-deck-module";
-import {NodeFileSystem} from "langium/node";
-import {URI} from "vscode-uri";
 import { DevServer } from '../dev-server/server';
-import { InteractiveElementDetector } from '../generator/interactive-element-detector';
+import { CompilerService } from '../services/compiler-service';
 
 const program = new Command();
 
 program
-    .name('slidedeckml')
-    .description('Compile SlideDeckML files to reveal.js HTML presentations')
-    .version('1.0.0');
+    .name('slidedeck')
+    .description('Compile SlideDeck files to reveal.js HTML presentations')
+    .version('1.0.16');
 
 program
     .command('compile')
-    .description('Compile a SlideDeckML file to HTML')
-    .argument('<input>', 'Input .sdml file')
+    .description('Compile a SlideDeck file to HTML')
+    .argument('<input>', 'Input .slidedeck or .sdml file')
     .option('-o, --output <file>', 'Output HTML file', 'presentation.html')
     .action(async (input: string, options: { output: string }) => {
         try {
@@ -36,7 +31,7 @@ program
 program
     .command('dev')
     .description('Start development server with live preview')
-    .argument('[input]', 'Optional input .sdml file to load')
+    .argument('[input]', 'Optional input .slidedeck or .sdml file to load')
     .option('-p, --port <number>', 'Port number', '3000')
     .option('--no-open', 'Do not open browser automatically')
     .action(async (input: string | undefined, options: { port: string, open: boolean }) => {
@@ -88,49 +83,14 @@ async function compile(inputFile: string, outputFile: string): Promise<void> {
     // Read input file
     const content = fs.readFileSync(inputFile, 'utf-8');
 
-    // Create Langium services
-    const services = createSlideDeckMlServices(NodeFileSystem).SlideDeckMl;
-
-    // Parse the document
-    const document = services.shared.workspace.LangiumDocumentFactory.fromString(
-        content,
-        URI.file(path.resolve(inputFile))
-    );
-
-    // Build the document (validate and link)
-    await services.shared.workspace.DocumentBuilder.build([document], { validationChecks: 'all' });
-
-    // Check for parse errors
-    if (document.parseResult.lexerErrors.length > 0) {
-        console.error('Lexer errors:');
-        document.parseResult.lexerErrors.forEach(error => {
-            console.error(`  Line ${error.line}: ${error.message}`);
-        });
-        throw new Error('Failed to parse document');
-    }
-
-    if (document.parseResult.parserErrors.length > 0) {
-        console.error('Parser errors:');
-        document.parseResult.parserErrors.forEach(error => {
-            console.error(`  Line ${error.token.startLine}: ${error.message}`);
-        });
-        throw new Error('Failed to parse document');
-    }
-
-    // Extract AST
-    const presentation = document.parseResult.value as Presentation;
-
-    // Check for interactive elements and inform user
-    if (InteractiveElementDetector.hasInteractiveElements(presentation)) {
+    const result = await new CompilerService().compile(content, undefined, path.resolve(inputFile), undefined, path.resolve(outputFile));
+    if (result.error) throw new Error(result.error);
+    if (result.hasInteractiveElements) {
         console.log('Quiz/Poll detected - remember to start the server with: npm run quiz-server and to expose your port for participants to join.');
     }
 
-    // Generate HTML
-    const htmlGenerator = new HtmlGenerator();
-    const html = await htmlGenerator.generateHTML(presentation, path.resolve(inputFile), path.resolve(outputFile));
-
     // Write output file
-    fs.writeFileSync(outputFile, html, 'utf-8');
+    fs.writeFileSync(outputFile, result.html, 'utf-8');
 
     console.log(`✓ Generated: ${outputFile}`);
     console.log(`  Open it in your browser to view the presentation!`);

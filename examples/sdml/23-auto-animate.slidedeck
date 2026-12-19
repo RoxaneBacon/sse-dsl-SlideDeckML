@@ -1,0 +1,77 @@
+{
+    author: "SlideDeck Team"
+    title: "Auto-Animate: Card to Banner"
+    theme: "white"
+    css: ".header-banner { display: none; } .reveal .slides > section { height: 100%; }"
+}
+===
+{auto-animate}
+::: {.auto-animate-card; data-id: 'card'; calque: 2; horizontal-margin: 270; vertical-margin: 220; width: '420px'; height: '260px'; background-color: '#2563eb'; border-radius: '18px'; color: '#ffffff'; padding: '2rem'; text-align: 'center'; display: 'flex'; flex-direction: 'column'; justify-content: 'center'; align-items: 'center'; box-sizing: 'border-box'}
+### A small idea
+This card will grow into a full-screen banner.
+::: end
+===
+{auto-animate}
+::: {.auto-animate-card; data-id: 'card'; calque: 2; horizontal-margin: 0; vertical-margin: 0; width: '100%'; height: '100%'; background-color: '#e85d75'; border-radius: '64px'; color: '#ffffff'; padding: '2rem'; text-align: 'center'; display: 'flex'; flex-direction: 'column'; justify-content: 'center'; align-items: 'center'; box-sizing: 'border-box'}
+### A small idea
+This card will grow into a full-screen banner.
+::: end
+
+=== 
+{auto-animate}
+
+:::{data-id: 'title'}
+[test]{font-size: "2ex"}
+::: end
+===
+{auto-animate}
+
+:::{data-id: 'title'; translate: '163.4px 202.3px'}
+[test]{font-size: "20ex"; color: '#FF0000'}
+::: end
+
+===
+{auto-animate}
+
+
+![image](./final-pres-assets/logo.png)
+
+===
+{auto-animate}
+
+:::{width: '200px}
+![image](./final-pres-assets/logo.png){offset: '400px 450px'}
+::: end
+
+===
+{auto-animate}
+
+:::{data-id: 'ccc'}
+Content
+::: end
+
+
+===
+{auto-animate}
+
+:::{data-id: 'ccc'}
+:::{rotate: 10; translate: '72px 72px'; data-id: 'sd-auto-ec5934f60e6ff22940fe97b1'}
+Content
+::: end
+::: end
+
+::: {color: 'red'; data-id: 'sd-auto-a22dbee1fb8bc8debdc46802'}
+[Content]{border-style: dashed; border: 2mm; border-color: blueviolet;}
+::: end
+===
+{auto-animate}
+
+:::{data-id: 'ccc'}
+:::{rotate: 10; translate: '466px 230.7px'; data-id: 'sd-auto-ec5934f60e6ff22940fe97b1'}
+Content
+::: end
+::: end
+
+::: {color: 'red'; data-id: 'sd-auto-a22dbee1fb8bc8debdc46802'; translate: '465.7px -5.1px'}
+[Content]{border-style: dashed; border: 2mm; border-color: blueviolet;}
+::: end

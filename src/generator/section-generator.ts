@@ -34,20 +34,28 @@ export class SectionGenerator {
      * @param slide The slide to generate
      * @returns Generated HTML string
      */
-    public async generateSection(slide: Slide): Promise<string> {
-        const blockPromises = slide.blocks.map(block => this.generateBlock(block));
-        const contentHTML = (await Promise.all(blockPromises)).join('\n');
+    public async generateSection(slide: Slide, coverImage?: string): Promise<string> {
+        const textProcessor = this.lineContentHandler.getElementGenerator().textProcessor;
+        textProcessor.resetFootnotes();
+        const blocks: string[] = [];
+        for (const block of slide.blocks) blocks.push(await this.generateBlock(block));
+        const footnotes = textProcessor.renderFootnotes();
+        if (footnotes) blocks.push(footnotes);
+        const contentHTML = coverImage
+            ? `            <div class="sd-cover-layout">\n                <div class="sd-cover-content">\n${blocks.join('\n')}\n                </div>\n                <img class="sd-cover-image" src="${textProcessor.escapeHtml(coverImage)}" alt="Cover illustration">\n            </div>`
+            : blocks.join('\n');
 
         // Parse transition if specified
         let transitionAttr = '';
         if (slide.transition) {
             const transitionValue = this.parseTransition(slide.transition);
             if (transitionValue) {
-                transitionAttr = ` data-transition="${transitionValue}"`;
+                transitionAttr = ` data-transition="${textProcessor.escapeHtml(transitionValue)}"`;
             }
         }
+        const autoAnimateAttr = slide.autoAnimate ? ' data-auto-animate' : '';
 
-        return `        <section data-slide-index="${this.currentSlideIndex}"${transitionAttr}>\n${contentHTML}\n        </section>`;
+        return `        <section data-slide-index="${this.currentSlideIndex}"${transitionAttr}${autoAnimateAttr}>\n${contentHTML}\n        </section>`;
     }
 
     /**
@@ -74,8 +82,9 @@ export class SectionGenerator {
         }
         // Handle regular content blocks
         else if (block.lines.length > 0) {
-            const linePromises = block.lines.map(line => this.lineContentHandler.generateLine(line));
-            html += (await Promise.all(linePromises)).join('\n');
+            const lines: string[] = [];
+            for (const line of block.lines) lines.push(await this.lineContentHandler.generateLine(line));
+            html += lines.join('\n');
         }
 
         return html;

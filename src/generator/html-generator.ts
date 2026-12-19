@@ -1,4 +1,4 @@
-import { Presentation, Slide, isCodeBlock, isSyncFragments, isStyledElement, isFragmentElement, LineContent, Editor, Output } from "../language/generated/ast";
+import { Presentation, isCodeBlock, isSyncFragments, isStyledElement, isNestedStyledElement, isFragmentElement, LineContent, Editor, Output } from "../language/generated/ast";
 import { ElementGenerator } from "./element-generator";
 import { TemplateGenerator } from "./template";
 import { StyleParser } from "./style-parser";
@@ -6,9 +6,17 @@ import { LineContentHandler } from "./line-content-handler";
 import { SectionGenerator } from "./section-generator";
 import { InteractiveElementDetector } from "./interactive-element-detector";
 import { IdeRuntimeGenerator } from "./ide-runtime";
+import { ImageConverter } from "./image-converter";
+import * as path from 'path';
+
+export interface HtmlGenerationOptions {
+    useUrlHash?: boolean;
+    previewImagePositions?: boolean;
+    imageLightbox?: boolean;
+}
 
 /**
- * Main HTML generator that orchestrates the conversion of SlideDeckML to HTML
+ * Main HTML generator that orchestrates the conversion of SlideDeck to HTML
  */
 export class HtmlGenerator {
     private templateGenerator: TemplateGenerator;
@@ -26,13 +34,17 @@ export class HtmlGenerator {
     }
 
     /**
-     * Generate complete HTML presentation from SlideDeckML AST
+     * Generate complete HTML presentation from SlideDeck AST
      * @param presentation The presentation AST
      * @param sourceFilePath Absolute path to the source .sdml file (for resolving relative image paths)
      * @param outputHtmlPath Absolute path to the output HTML file (for managing video assets)
+     * @param options HTML generation options
      * @returns Complete HTML document string
      */
-    public async generateHTML(presentation: Presentation, sourceFilePath?: string, outputHtmlPath?: string): Promise<string> {
+    public async generateHTML(presentation: Presentation, sourceFilePath?: string, outputHtmlPath?: string, options?: HtmlGenerationOptions): Promise<string> {
+        if (options?.previewImagePositions) {
+            this.sectionGenerator.getLineContentHandler().getElementGenerator().enablePreviewImagePositions();
+        }
         if (presentation.metadata) {
             this.templateGenerator.setMetadata(presentation.metadata);
         }
@@ -59,15 +71,26 @@ export class HtmlGenerator {
         this.sectionGenerator.resetSlideIndex();
 
         // Generate slides with index tracking
-        const slidesPromises = (presentation.slides?.slides || []).map(async (slide: Slide) => {
-            const html = await this.sectionGenerator.generateSection(slide);
+        const slides: string[] = [];
+        const coverImage = presentation.metadata?.coverImage !== undefined && presentation.slides?.slides.length
+            ? ImageConverter.resolveCoverImage(presentation.metadata.coverImage, sourceFilePath ? path.dirname(sourceFilePath) : undefined)
+            : undefined;
+        for (const slide of presentation.slides?.slides || []) {
+            slides.push(await this.sectionGenerator.generateSection(slide, slides.length === 0 ? coverImage : undefined));
             this.sectionGenerator.incrementSlideIndex();
-            return html;
-        });
+        }
         
-        const slidesHTML = (await Promise.all(slidesPromises)).join("\n");
+        const slidesHTML = slides.join("\n");
 
-        return this.templateGenerator.getHTMLTemplate(slidesHTML);
+        return this.templateGenerator.getHTMLTemplate(slidesHTML, options?.useUrlHash, options?.imageLightbox);
+    }
+
+    public getImageMappings(): Array<{ start: number; end: number; content: string }> {
+        return this.sectionGenerator.getLineContentHandler().getElementGenerator().getImageMappings();
+    }
+
+    public getBlockMappings(): Array<{ start: number; end: number; content: string; style?: string }> {
+        return this.sectionGenerator.getLineContentHandler().getElementGenerator().getBlockMappings();
     }
 
     /**
@@ -104,7 +127,7 @@ export class HtmlGenerator {
         }
         
         // Recursively check styled elements
-        if (isStyledElement(line)) {
+        if (isStyledElement(line) || isNestedStyledElement(line)) {
             for (const element of line.elements) {
                 this.checkLineForFeatures(element);
             }

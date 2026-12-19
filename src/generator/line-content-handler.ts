@@ -1,10 +1,9 @@
 import {
     LineContent,
-    CodeBlock,
     isHeader,
-    isUnorderedList,
-    isOrderedList,
+    isList,
     isParagraph,
+    isTable,
     isQuote,
     isMedia,
     isStyledElement,
@@ -31,7 +30,6 @@ export class LineContentHandler {
     private fragmentParser: FragmentParser;
     private ideGenerator: IdeGenerator;
     private ideRuntime: IdeRuntimeGenerator;
-    private lastCodeBlock: CodeBlock | null = null;
 
     constructor(elementGenerator: ElementGenerator, styleParser: StyleParser, ideRuntime: IdeRuntimeGenerator) {
         this.elementGenerator = elementGenerator;
@@ -73,11 +71,8 @@ export class LineContentHandler {
         if (isHeader(line)) {
             return this.elementGenerator.generateHeading(line);
         }
-        if (isUnorderedList(line)) {
-            return this.elementGenerator.generatePointedList(line);
-        }
-        if (isOrderedList(line)) {
-            return this.elementGenerator.generateOrderedList(line);
+        if (isList(line)) {
+            return this.elementGenerator.generateList(line);
         }
         if (isQuote(line)) {
             return this.elementGenerator.generateQuote(line);
@@ -89,14 +84,24 @@ export class LineContentHandler {
             return this.elementGenerator.generateQrCode(line);
         }
         if (isCodeBlock(line)) {
-            this.lastCodeBlock = line;
             return this.elementGenerator.generateCodeBlock(line);
         }
         if (isSyncFragments(line)) {
-            return await this.elementGenerator.generateSyncFragments(line, this.lastCodeBlock);
+            return await this.elementGenerator.generateSyncFragments(line);
+        }
+        if (isEditor(line)) {
+            this.ideRuntime.enable();
+            return this.ideGenerator.generateEditor(line);
+        }
+        if (isOutput(line)) {
+            this.ideRuntime.enable();
+            return this.ideGenerator.generateOutput(line);
         }
         if (isParagraph(line)) {
             return this.elementGenerator.generateParagraph(line);
+        }
+        if (isTable(line)) {
+            return this.elementGenerator.generateTable(line);
         }
         return '';
     }
@@ -128,21 +133,22 @@ export class LineContentHandler {
         }
 
         // Apply both classes and inline styles to the container div
-        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}>\n`;
+        const dataId = attrs.dataId !== undefined ? ` data-id="${this.elementGenerator.textProcessor.escapeHtml(attrs.dataId)}"` : '';
+        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${dataId}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
 
         for (const element of elements) {
             if (isFragmentElement(element)) {
                 // Handle nested fragments
                 containerHtml += await this.handleFragmentElement(element) + '\n';
+            } else if (isNestedStyledElement(element)) {
+                containerHtml += await this.handleNestedStyledElement(element) + '\n';
             } else if (isStyledElement(element)) {
                 // Handle nested styled elements
                 containerHtml += await this.handleStyledElement(element) + '\n';
             } else if (isHeader(element)) {
                 containerHtml += this.elementGenerator.generateHeading(element, '') + '\n';
-            } else if (isUnorderedList(element)) {
-                containerHtml += this.elementGenerator.generatePointedList(element, '') + '\n';
-            } else if (isOrderedList(element)) {
-                containerHtml += this.elementGenerator.generateOrderedList(element, '') + '\n';
+            } else if (isList(element)) {
+                containerHtml += this.elementGenerator.generateList(element) + '\n';
             } else if (isQuote(element)) {
                 containerHtml += this.elementGenerator.generateQuote(element, '') + '\n';
             } else if (isMedia(element)) {
@@ -150,10 +156,9 @@ export class LineContentHandler {
             } else if (isQrCode(element)) {
                 containerHtml += this.elementGenerator.generateQrCode(element, '') + '\n';
             } else if (isCodeBlock(element)) {
-                this.lastCodeBlock = element;
                 containerHtml += this.elementGenerator.generateCodeBlock(element, '') + '\n';
             } else if (isSyncFragments(element)) {
-                containerHtml += await this.elementGenerator.generateSyncFragments(element, this.lastCodeBlock) + '\n';
+                containerHtml += await this.elementGenerator.generateSyncFragments(element) + '\n';
             } else if (isEditor(element)) {
                 this.ideRuntime.enable();
                 containerHtml += this.ideGenerator.generateEditor(element, '') + '\n';
@@ -162,6 +167,8 @@ export class LineContentHandler {
                 containerHtml += this.ideGenerator.generateOutput(element, '') + '\n';
             } else if (isParagraph(element)) {
                 containerHtml += this.elementGenerator.generateParagraph(element, '') + '\n';
+            } else if (isTable(element)) {
+                containerHtml += this.elementGenerator.generateTable(element) + '\n';
             }
         }
 
@@ -184,24 +191,25 @@ export class LineContentHandler {
             if (isFragmentElement(element)) {
                 // Handle nested fragments
                 containerHtml += await this.handleFragmentElement(element) + '\n';
+            } else if (isNestedStyledElement(element)) {
+                containerHtml += await this.handleNestedStyledElement(element) + '\n';
             } else if (isStyledElement(element)) {
                 // Handle nested styled elements
                 containerHtml += await this.handleStyledElement(element) + '\n';
             } else if (isHeader(element)) {
                 containerHtml += this.elementGenerator.generateHeading(element, '') + '\n';
-            } else if (isUnorderedList(element)) {
-                containerHtml += this.elementGenerator.generatePointedList(element, '') + '\n';
-            } else if (isOrderedList(element)) {
-                containerHtml += this.elementGenerator.generateOrderedList(element, '') + '\n';
+            } else if (isList(element)) {
+                containerHtml += this.elementGenerator.generateList(element) + '\n';
             } else if (isQuote(element)) {
                 containerHtml += this.elementGenerator.generateQuote(element, '') + '\n';
             } else if (isMedia(element)) {
                 containerHtml += await this.elementGenerator.generateMedia(element, '') + '\n';
+            } else if (isQrCode(element)) {
+                containerHtml += this.elementGenerator.generateQrCode(element, '') + '\n';
             } else if (isCodeBlock(element)) {
-                this.lastCodeBlock = element;
                 containerHtml += this.elementGenerator.generateCodeBlock(element, '') + '\n';
             } else if (isSyncFragments(element)) {
-                containerHtml += await this.elementGenerator.generateSyncFragments(element, this.lastCodeBlock) + '\n';
+                containerHtml += await this.elementGenerator.generateSyncFragments(element) + '\n';
             } else if (isEditor(element)) {
                 this.ideRuntime.enable();
                 containerHtml += this.ideGenerator.generateEditor(element, '') + '\n';
@@ -210,6 +218,8 @@ export class LineContentHandler {
                 containerHtml += this.ideGenerator.generateOutput(element, '') + '\n';
             } else if (isParagraph(element)) {
                 containerHtml += this.elementGenerator.generateParagraph(element, '') + '\n';
+            } else if (isTable(element)) {
+                containerHtml += this.elementGenerator.generateTable(element) + '\n';
             }
         }
 
@@ -241,13 +251,17 @@ export class LineContentHandler {
         }
 
         // Apply both classes and inline styles to the container div
-        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}>\n`;
+        const dataId = attrs.dataId !== undefined ? ` data-id="${this.elementGenerator.textProcessor.escapeHtml(attrs.dataId)}"` : '';
+        let containerHtml = `            <div${attrs.classes}${attrs.inlineStyles}${dataId}${this.elementGenerator.getBlockPreviewAttributes(line)}>\n`;
 
         for (const element of elements) {
             // Handle fragment elements (animations)
             if (isFragmentElement(element)) {
                 containerHtml += await this.handleFragmentElement(element);
                 containerHtml += '\n';
+            }
+            else if (isNestedStyledElement(element)) {
+                containerHtml += await this.handleNestedStyledElement(element) + '\n';
             }
             // Handle nested StyledElement (:::)
             else if (isStyledElement(element)) {
@@ -259,21 +273,28 @@ export class LineContentHandler {
             // Handle other element types
             else if (isHeader(element)) {
                 containerHtml += this.elementGenerator.generateHeading(element, '') + '\n';
-            } else if (isUnorderedList(element)) {
-                containerHtml += this.elementGenerator.generatePointedList(element, '') + '\n';
-            } else if (isOrderedList(element)) {
-                containerHtml += this.elementGenerator.generateOrderedList(element, '') + '\n';
+            } else if (isList(element)) {
+                containerHtml += this.elementGenerator.generateList(element) + '\n';
             } else if (isQuote(element)) {
                 containerHtml += this.elementGenerator.generateQuote(element, '') + '\n';
             } else if (isMedia(element)) {
                 containerHtml += await this.elementGenerator.generateMedia(element, '') + '\n';
+            } else if (isQrCode(element)) {
+                containerHtml += this.elementGenerator.generateQrCode(element, '') + '\n';
             } else if (isCodeBlock(element)) {
-                this.lastCodeBlock = element;
                 containerHtml += this.elementGenerator.generateCodeBlock(element, '') + '\n';
             } else if (isSyncFragments(element)) {
-                containerHtml += await this.elementGenerator.generateSyncFragments(element, this.lastCodeBlock) + '\n';
+                containerHtml += await this.elementGenerator.generateSyncFragments(element) + '\n';
+            } else if (isEditor(element)) {
+                this.ideRuntime.enable();
+                containerHtml += this.ideGenerator.generateEditor(element) + '\n';
+            } else if (isOutput(element)) {
+                this.ideRuntime.enable();
+                containerHtml += this.ideGenerator.generateOutput(element) + '\n';
             } else if (isParagraph(element)) {
                 containerHtml += this.elementGenerator.generateParagraph(element, '') + '\n';
+            } else if (isTable(element)) {
+                containerHtml += this.elementGenerator.generateTable(element) + '\n';
             }
         }
 
@@ -281,11 +302,4 @@ export class LineContentHandler {
         return containerHtml;
     }
 
-    /**
-     * Reset the last code block reference (useful between slides)
-     */
-    public resetLastCodeBlock(): void {
-        this.lastCodeBlock = null;
-        this.ideGenerator.resetCounter();
-    }
 }

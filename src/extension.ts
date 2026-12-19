@@ -3,12 +3,29 @@ import * as path from 'path';
 import {
     LanguageClient, LanguageClientOptions, ServerOptions, TransportKind
 } from 'vscode-languageclient/node';
+import { PreviewManager } from './vscode/preview';
+import { compileHtml } from './vscode/compile';
+import { exportPdf } from './vscode/export-pdf';
+import { registerImagePaste } from './vscode/image-paste';
+import { startPresentation } from './vscode/start';
+import { registerFenceHighlighting } from './vscode/fence-highlighting';
+import { exportCardStyles } from './vscode/export-card-styles';
 
 let client: LanguageClient;
 
 // This function is called when the extension is activated.
 export function activate(context: vscode.ExtensionContext): void {
     client = startLanguageClient(context);
+    const previews = new PreviewManager();
+    context.subscriptions.push(previews);
+    context.subscriptions.push(registerFenceHighlighting());
+    context.subscriptions.push(vscode.commands.registerCommand('slidedeck.openPreview', () => previews.open()));
+    context.subscriptions.push(vscode.commands.registerCommand('slidedeck.compileHtml', compileHtml));
+    context.subscriptions.push(vscode.commands.registerCommand('slidedeck.exportPdf', exportPdf));
+    context.subscriptions.push(vscode.commands.registerCommand('slidedeck.startPresentation', startPresentation));
+    context.subscriptions.push(vscode.commands.registerCommand('slidedeck.exportCardStyles', exportCardStyles));
+    const imagePaste = registerImagePaste();
+    if (imagePaste) context.subscriptions.push(imagePaste);
 }
 
 // This function is called when the extension is deactivated.
@@ -33,12 +50,12 @@ function startLanguageClient(context: vscode.ExtensionContext): LanguageClient {
         debug: { module: serverModule, transport: TransportKind.ipc, options: debugOptions }
     };
 
-    const fileSystemWatcher = vscode.workspace.createFileSystemWatcher('**/*.sdml');
+    const fileSystemWatcher = vscode.workspace.createFileSystemWatcher('**/*.{slidedeck,sdml}');
     context.subscriptions.push(fileSystemWatcher);
 
     // Options to control the language client
     const clientOptions: LanguageClientOptions = {
-        documentSelector: [{ scheme: 'file', language: 'slide-deck' }],
+        documentSelector: [{ scheme: 'file', language: 'slidedeck' }, { scheme: 'untitled', language: 'slidedeck' }],
         synchronize: {
             // Notify the server about file changes to files contained in the workspace
             fileEvents: fileSystemWatcher
@@ -48,7 +65,7 @@ function startLanguageClient(context: vscode.ExtensionContext): LanguageClient {
     // Create the language client and start the client.
     const client = new LanguageClient(
         'slide-deck',
-        'SlideDeckML Language Server',
+        'SlideDeck Language Server',
         serverOptions,
         clientOptions
     );

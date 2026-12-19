@@ -2,16 +2,22 @@ import { Metadata } from '../language/generated/ast';
 import { ImageConverter } from './image-converter';
 import { IdeRuntimeGenerator } from './ide-runtime';
 import { PollGenerator } from './poll-generator';
+import { TextProcessor } from './element-generator';
+import { imageLightboxMarkup, imageLightboxScript, imageLightboxStyles } from './image-lightbox';
+import { cardStyles } from './card-styles';
 import * as path from 'path';
 
 export class TemplateGenerator {
     private ideRuntime: IdeRuntimeGenerator;
-    private title: string = 'SlideDeckML Presentation'
+    private title: string = 'SlideDeck Presentation'
     private author: string = 'Unknown Author'
     private css: string = ''
     private logo: string = ''
     private theme: string = 'white'
+    private transition: string = 'none'
     private sourceFilePath?: string;
+    private footerEnabled = false;
+    private hasCoverImage = false;
 
     // Feature usage tracking
     private useSyncFragments: boolean = false;
@@ -70,6 +76,13 @@ export class TemplateGenerator {
         // Access author and title directly from the metadata object
         this.author = metadata.author.replace(/^"|"$/g, '')
         this.title = metadata.title.replace(/^"|"$/g, '')
+        this.hasCoverImage = metadata.coverImage !== undefined;
+        if (metadata.footer !== undefined) {
+            if (metadata.footer !== 'true' && metadata.footer !== 'false') {
+                throw new Error('Footer must be "true" or "false".');
+            }
+            this.footerEnabled = metadata.footer === 'true';
+        }
         if (metadata.css) {
             this.css = metadata.css.replace(/^"|"$/g, '')
         }
@@ -79,6 +92,8 @@ export class TemplateGenerator {
         if (metadata.theme) {
             this.theme = metadata.theme.replace(/^"|"$/g, '')
         }
+        this.transition = metadata.transition === undefined
+            ? 'none' : metadata.transition.replace(/^"|"$/g, '').trim();
         
         // Chalkboard configuration
         if (metadata.chalkboard) {
@@ -165,7 +180,7 @@ export class TemplateGenerator {
     }
 
 
-    public getHTMLTemplate(slidesContent: string): string {
+    public getHTMLTemplate(slidesContent: string, useUrlHash: boolean = true, imageLightbox: boolean = true): string {
         const chalkboardCDN = this.chalkboardEnabled ? this.getChalkboardCDNLinks() : { css: '', js: '' };
         
         return `<!DOCTYPE html>
@@ -189,8 +204,53 @@ export class TemplateGenerator {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/poll/style.css">
     ` : ''}
     <style>
+        ${imageLightbox ? imageLightboxStyles : ''}
+        .reveal .slides > .sd-annotation-layer {
+            position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20;
+        }
+        .reveal .slides > .sd-annotation-layer img {
+            display: block; width: 100%; height: 100%; max-width: none; max-height: none;
+            margin: 0; border: 0; box-shadow: none;
+        }
+        ${this.chalkboardEnabled ? `
+        /* Chalkboard records pointer positions in viewport coordinates. */
+        @media screen {
+            .reveal > #notescanvas, .reveal > #chalkboard {
+                position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            }
+        }` : ''}
+        .reveal [data-sd-note]::after {
+            content: "i";
+            display: inline-block;
+            box-sizing: border-box;
+            width: 1.15em;
+            height: 1.15em;
+            margin-left: 0.25em;
+            border: 1px solid currentColor;
+            border-radius: 50%;
+            font: bold 0.55em/1 sans-serif;
+            text-align: center;
+            vertical-align: super;
+        }
+        ${this.footerEnabled ? `
+        .header-banner .header-author { display: none; }
+        .reveal .sd-footer {
+            position: fixed; bottom: 8px; left: 20px; right: 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 1em; padding: 5px 10px; border: 1px dashed #ccc;
+            background: rgba(255,255,255,0.9); color: #777; font-size: 12px;
+            z-index: 20;
+        }
+        .reveal .sd-footer-author { font-size: 0.8em; }
+        ` : ''}
+        ${this.hasCoverImage ? `
+        .reveal .sd-cover-layout { display: flex; flex-direction: column; align-items: center; gap: 0.6em; }
+        .reveal .sd-cover-content { width: 100%; min-width: 0; }
+        .reveal .sd-cover-image { display: block; width: auto; max-width: 70%; max-height: 35vh; height: auto; margin: 0 auto; object-fit: contain; }
+        ` : ''}
         ${this.hasInteractiveElements ? this.pollGenerator.getPollCSS() : ''}
 
+        ${cardStyles}
         ${this.css}
 
         /* Default Reveal.js overrides */
@@ -212,6 +272,22 @@ export class TemplateGenerator {
 
         .reveal h3 {
             font-size: 1em; /* Reduced from default 1.5em */
+        }
+
+        .reveal .slide-footnotes {
+            margin-top: 1em;
+            border-top: 1px solid currentColor;
+            font-size: 0.55em;
+            text-align: left;
+        }
+
+        .reveal .slide-footnotes ol {
+            display: block;
+            margin: 0.4em 0 0 1.5em;
+        }
+
+        .reveal .footnote-marker {
+            font-size: 0.6em;
         }
 
         /* Reveal.js columns layout */
@@ -280,6 +356,8 @@ ${this.ideRuntime.generateStyles()}
         <div class="slides">
 ${slidesContent}
         </div>
+        ${imageLightbox ? imageLightboxMarkup : ''}
+        ${this.footerEnabled ? `<footer class="sd-footer"><span class="sd-footer-title">${new TextProcessor().escapeHtml(this.title)}</span><span class="sd-footer-author">${new TextProcessor().escapeHtml(this.author)}</span></footer>` : ''}
     </div>
     <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/reveal.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/plugin/highlight/highlight.js"></script>
@@ -296,21 +374,93 @@ ${slidesContent}
     <!-- ResizeObserver polyfill for older browsers/mobile -->
     <script src="https://cdn.jsdelivr.net/npm/resize-observer-polyfill@1.5.1/dist/ResizeObserver.js"></script>
     
-    ${this.ideRuntime.generateMonacoLoaderScript()}
     <!-- Seminar plugin -->
     <script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/seminar/plugin.js"></script>
     <!-- Poll plugin requires seminar plugin -->
     <script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/poll/plugin.js"></script>
     ` : ''}
+    ${this.ideRuntime.generateMonacoLoaderScript()}
     <script>
-        ${this.hasInteractiveElements ? this.ideRuntime.generateMonacoEditorScript() + '\n' : ''}
+        ${this.ideRuntime.generateMonacoEditorScript()}
         ${this.hasInteractiveElements ? `const originalUrl = window.location.href;
         const guestParam = new URL(originalUrl).searchParams.get('guest');
         ` : ''}
+        const annotationLayers = [];
+        const slidesContainer = document.querySelector('.reveal .slides');
+        slidesContainer.querySelectorAll('section .sd-annotation-layer').forEach(layer => {
+            const slide = layer.closest('section');
+            const fragment = layer.closest('.fragment');
+            if (!slide || !fragment) return;
+            const scaleX = layer.style.getPropertyValue('--sd-annotation-scale-x');
+            const scaleY = layer.style.getPropertyValue('--sd-annotation-scale-y');
+            if (scaleX && scaleY) layer.style.scale = scaleX + ' ' + scaleY;
+            layer.dataset.sdAnnotationSlide = slide.getAttribute('data-slide-index');
+            annotationLayers.push({ layer, slide, fragment });
+            layer.style.display = 'none';
+            slidesContainer.appendChild(layer);
+        });
+        function updateAnnotationLayers() {
+            const current = Reveal.getCurrentSlide();
+            annotationLayers.forEach(({ layer, slide, fragment }) => {
+                layer.style.display = slide === current && fragment.classList.contains('visible') ? 'block' : 'none';
+            });
+            document.dispatchEvent(new Event('sd-annotations-changed'));
+        }
+        window.sdUpdateAnnotationLayers = updateAnnotationLayers;
+        function updateFootnotes() {
+            document.querySelectorAll('.reveal .slide-footnotes li').forEach(item => {
+                const index = Array.prototype.indexOf.call(item.parentElement.children, item);
+                const marker = item.closest('section').querySelectorAll('.footnote-marker')[index];
+                const fragment = marker && marker.closest('.fragment');
+                item.style.visibility = fragment && !fragment.classList.contains('visible') ? 'hidden' : '';
+            });
+        }
+        Reveal.on('ready', updateFootnotes);
+        Reveal.on('slidechanged', updateFootnotes);
+        Reveal.on('fragmentshown', updateFootnotes);
+        Reveal.on('fragmenthidden', updateFootnotes);
+        Reveal.on('ready', updateAnnotationLayers);
+        Reveal.on('slidechanged', updateAnnotationLayers);
+        Reveal.on('fragmentshown', updateAnnotationLayers);
+        Reveal.on('fragmenthidden', updateAnnotationLayers);
+        const slideTransitions = new WeakMap();
+        document.querySelectorAll('.reveal .slides > section').forEach(slide => {
+            slideTransitions.set(slide, slide.getAttribute('data-transition'));
+        });
+        const defaultTransition = ${JSON.stringify(this.transition).replace(/</g, '\\u003c')};
+        const transitionRuns = new WeakMap();
+        Reveal.on('slidechanged', event => {
+            if (!event.currentSlide || !event.previousSlide) return;
+            const transition = slideTransitions.get(event.currentSlide) ?? defaultTransition;
+            event.currentSlide.setAttribute('data-transition', transition);
+            event.previousSlide.setAttribute('data-transition', transition);
+            const previous = event.previousSlide;
+            const run = {};
+            transitionRuns.set(previous, run);
+            const restore = () => {
+                if (transitionRuns.get(previous) !== run || previous.classList.contains('present')) return;
+                transitionRuns.delete(previous);
+                const original = slideTransitions.get(previous);
+                if (original === null) previous.removeAttribute('data-transition');
+                else if (original !== undefined) previous.setAttribute('data-transition', original);
+            };
+            const onEnd = endEvent => {
+                if (endEvent.target === previous) {
+                    previous.removeEventListener('transitionend', onEnd);
+                    restore();
+                }
+            };
+            previous.addEventListener('transitionend', onEnd);
+            setTimeout(() => {
+                previous.removeEventListener('transitionend', onEnd);
+                restore();
+            }, 2000);
+        });
         Reveal.initialize({
-            hash: true,
-            transition: 'slide',
+            hash: ${useUrlHash},
+            transition: ${JSON.stringify(this.transition).replace(/</g, '\\u003c')},
             progress: true,
+            slideNumber: 'c/t',
             center: true,
             backgroundTransition: 'fade',
             ${this.hasInteractiveElements ? `
@@ -418,6 +568,7 @@ ${slidesContent}
 
         ${this.hasInteractiveElements ? this.pollGenerator.getPollJS() : ''}
     </script>
+    ${imageLightbox ? `<script>${imageLightboxScript}</script>` : ''}
 </body>
 </html>`
     }

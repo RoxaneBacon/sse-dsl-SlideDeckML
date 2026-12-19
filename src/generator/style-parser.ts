@@ -4,12 +4,43 @@
 export interface ParsedStyleAttributes {
     inlineStyles: string;  // ` style="..."` or empty string
     classes: string;       // ` class="..."` or empty string
+    dataId?: string;
+}
+
+export interface FootnoteContent {
+    text: string;
+    classes: string[];
+    styles: string[];
+    note?: string;
+}
+
+export function isFootnoteQuoteEnd(text: string, index: number): boolean {
+    return /^\s*(?:\]|;\s*note\s*:)/.test(text.slice(index + 1));
 }
 
 /**
  * Style parser for handling CSS style attributes with abstractions
  */
 export class StyleParser {
+    private normalizeBorderDeclaration(key: string, value: string): string {
+        if (key !== 'border') {
+            return `${key}: ${value}`;
+        }
+
+        const tokens = value.trim().split(/\s+/);
+        if (tokens.length !== 1) {
+            return `border: ${value}`;
+        }
+
+        const borderWidth = /^(?:0|thin|medium|thick|(?:\d+(?:\.\d*)?|\.\d+)(?:px|mm|cm|in|pt|pc|em|rem|ch|ex|vw|vh|vmin|vmax))$/i;
+        const borderStyle = /^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+        const token = tokens[0];
+
+        if (borderWidth.test(token)) return `border-width: ${value}`;
+        if (borderStyle.test(token)) return `border-style: ${value}`;
+        return `border-color: ${value}`;
+    }
+
     /**
      * Transform keywords mapping to CSS transform functions
      */
@@ -149,7 +180,7 @@ export class StyleParser {
                         return `top: ${value}px`;
                     } else {
                         // Regular CSS property
-                        return `${key}: ${value}`;
+                        return this.normalizeBorderDeclaration(key, value);
                     }
                 })
                 .filter(style => style !== null);
@@ -181,27 +212,52 @@ export class StyleParser {
      * @param content CSS properties string
      * @returns Array of property pairs
      */
-    private smartSplit(content: string): string[] {
+    private smartSplit(content: string, nestedBraces = false): string[] {
         const result: string[] = [];
         let current = '';
         let depth = 0;
+        let braceDepth = 0;
+        let bracketDepth = 0;
+        let quote = '';
         
         for (let i = 0; i < content.length; i++) {
             const char = content[i];
-            
-            if (char === '(') {
+
+            if (quote) {
+                current += char;
+                if (char === '\\' && i + 1 < content.length) {
+                    current += content[++i];
+                } else if (char === quote && (!nestedBraces || bracketDepth === 0 || isFootnoteQuoteEnd(content, i))) {
+                    quote = '';
+                }
+            } else if (char === "'" || char === '"') {
+                quote = char;
+                current += char;
+            } else if (char === '(') {
                 depth++;
                 current += char;
             } else if (char === ')') {
                 depth--;
                 current += char;
-            } else if (char === ';' && depth === 0) {
+            } else if (nestedBraces && char === '{') {
+                braceDepth++;
+                current += char;
+            } else if (nestedBraces && char === '}') {
+                braceDepth--;
+                current += char;
+            } else if (nestedBraces && char === '[') {
+                bracketDepth++;
+                current += char;
+            } else if (nestedBraces && char === ']') {
+                bracketDepth--;
+                current += char;
+            } else if (char === ';' && depth === 0 && braceDepth === 0 && bracketDepth === 0) {
                 // Always split on semicolon if we're not inside parentheses
                 if (current.trim()) {
                     result.push(current.trim());
                 }
                 current = '';
-            } else if (char === ',' && depth === 0) {
+            } else if (char === ',' && depth === 0 && braceDepth === 0 && bracketDepth === 0) {
                 // Only split on comma if the next part looks like a property (has a colon for key:value)
                 // Look ahead to see if this comma separates properties or is part of a value
                 const remaining = content.substring(i + 1).trim();
@@ -227,6 +283,74 @@ export class StyleParser {
         }
 
         return result;
+    }
+
+    /**
+     * Parse inline span attributes without applying block layout shortcuts.
+     * Invalid attributes are rejected so their source can be displayed literally.
+     */
+    public parseInlineAttributes(content: string): {classes: string[], styles: string[], note?: string, footnote?: FootnoteContent} | undefined {
+        const classes: string[] = [];
+        const styles: string[] = [];
+        let note: string | undefined;
+        let footnote: FootnoteContent | undefined;
+        for (const part of this.smartSplit(content, true)) {
+            let remaining = part.trim();
+            while (remaining.startsWith('.')) {
+                const match = /^\.([a-zA-Z][a-zA-Z0-9_-]*)(?=\s|$)/.exec(remaining);
+                if (!match) return undefined;
+                classes.push(match[1]);
+                remaining = remaining.slice(match[0].length).trim();
+            }
+            if (!remaining) continue;
+
+            const property = /^((?:--[a-zA-Z0-9_-]+|[a-zA-Z][a-zA-Z0-9-]*))\s*:\s*(.+)$/.exec(remaining);
+            if (!property) return undefined;
+            let value = property[2].trim();
+            if (property[1] === 'note' || property[1] === 'footnote') {
+                if (property[1] === 'note' ? note !== undefined : footnote !== undefined) return undefined;
+                let classes: string[] = [];
+                let styles: string[] = [];
+                let footnoteNote: string | undefined;
+                let styledFootnote = false;
+                if (property[1] === 'footnote' && value.startsWith('[')) {
+                    const styled = /^\[\s*((?:'(?:\\.|[^'\\]|'(?!\s*(?:\]|;\s*note\s*:)))*'|"(?:\\.|[^"\\]|"(?!\s*(?:\]|;\s*note\s*:)))*"))\s*(?:;\s*(note\s*:\s*(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"))\s*)?\]\s*\{([\s\S]*)\}$/.exec(value);
+                    if (!styled) return undefined;
+                    styledFootnote = true;
+                    const attributes = this.parseInlineAttributes(styled[3]);
+                    if (!attributes || attributes.footnote !== undefined) return undefined;
+                    if (styled[2]) {
+                        const tooltip = this.parseInlineAttributes(styled[2]);
+                        if (!tooltip || tooltip.note === undefined || attributes.note !== undefined) return undefined;
+                        footnoteNote = tooltip.note;
+                    } else {
+                        footnoteNote = attributes.note;
+                    }
+                    classes = attributes.classes;
+                    styles = attributes.styles;
+                    value = styled[1];
+                }
+                const match = styledFootnote
+                    ? /^(?:'((?:\\.|[^\\])*)'|"((?:\\.|[^\\])*)")$/.exec(value)
+                    : /^(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")$/.exec(value);
+                if (!match) return undefined;
+                const quote = value[0];
+                const text = (match[1] ?? match[2]).replace(/\\(.)/g, (original, char: string) =>
+                    char === quote || char === '\\' ? char : original);
+                if (!text) return undefined;
+                if (property[1] === 'note') note = text;
+                else footnote = { text, classes, styles, note: footnoteNote };
+                continue;
+            }
+            if (value.startsWith("'") || value.startsWith('"')) {
+                if (value.length < 2 || value[value.length - 1] !== value[0]) return undefined;
+                value = value.slice(1, -1);
+            }
+            if (!value) return undefined;
+            styles.push(this.normalizeBorderDeclaration(property[1], value));
+        }
+        return classes.length || styles.length || note !== undefined || footnote !== undefined
+            ? {classes, styles, note, footnote} : undefined;
     }
 
     /**
@@ -259,12 +383,25 @@ export class StyleParser {
             return {inlineStyles: '', classes: ''};
         }
 
+        let dataId: string | undefined;
+        const parts = this.smartSplit(styleBlock.replace(/^\{|\}$/g, '').trim());
+        const styles = parts.filter(part => {
+            if (!/^data-id\s*:/.test(part)) return true;
+            const match = part.match(/^data-id\s*:\s*(['"])(.*?)\1$/);
+            if (!match || !match[2] || dataId !== undefined) {
+                throw new Error('A styled block data-id must be a single non-empty quoted value.');
+            }
+            dataId = match[2];
+            return false;
+        });
+
         try {
             // Extract classes first
-            const classes = this.parseClassAttributes(styleBlock);
+            const styleContent = dataId === undefined ? styleBlock : `{${styles.join('; ')}}`;
+            const classes = this.parseClassAttributes(styleContent);
 
             // Remove class syntax from style block before parsing styles
-            const styleOnly = styleBlock.replace(/\.([a-zA-Z][a-zA-Z0-9\-_]*)/g, '').trim();
+            const styleOnly = styleContent.replace(/\.([a-zA-Z][a-zA-Z0-9\-_]*)/g, '').trim();
 
             // Parse remaining styles using existing parseStyle method
             const inlineStyles = this.parseStyle(styleOnly);
@@ -274,7 +411,7 @@ export class StyleParser {
                 ? ` class="${classes.join(' ')}"`
                 : '';
 
-            return {inlineStyles, classes: classAttr};
+            return {inlineStyles, classes: classAttr, dataId};
         } catch (e) {
             return {inlineStyles: '', classes: ''};
         }

@@ -1,0 +1,137 @@
+@import "../templates/business/business-header.slidedeck"
+{
+    author: "TechCorp Solutions"
+    title: "Q3 2025 Business Review"
+}
+===
+::: {text-align: 'center'; padding: '50px'}
+# Q3 2025 Business Review
+
+## TechCorp Solutions
+
+Michael Chen - CEO
+
+October 1, 2025
+::: end
+
+===
+# Executive Summary
+
+## Overview
+
+::: {display: 'grid'; grid-template-columns: '1fr 1fr'; gap: '2em'}
+
+### Key Highlights
+- Revenue Growth: 45% YoY
+- New Markets: 3 regions
+- Product Launch: CloudSync Pro
+- Customer Satisfaction: 94%
+
+### Strategic Goals
+- Q4: Enterprise expansion
+- 2026: International growth
+- Innovation: AI integration
+- Sustainability: Net zero by 2027
+
+::: end
+
+===
+# Market Analysis
+
+## Current Landscape
+
+### Opportunities
+- Growing demand for cloud solutions
+- Enterprise digital transformation
+- Remote work technology needs
+
+### Challenges
+- Increased competition in SaaS market
+- Economic uncertainty
+- Talent acquisition and retention
+
+===
+# Our Solution
+
+## CloudSync Pro Platform
+
+::: {background: '#f0f8ff'; padding: '25px'; border-radius: '10px'; border-left: '5px solid #0066cc'}
+### Core Benefits
+
+- **Scalability**: Handle 10M+ users seamlessly
+- **Security**: Enterprise-grade encryption
+- **Integration**: 200+ third-party apps
+- **Performance**: 99.99% uptime guarantee
+
+::: end
+
+===
+# Financial Overview
+
+## Q3 2025 Key Metrics
+
+::: {display: 'grid'; grid-template-columns: '1fr 1fr 1fr'; gap: '2em'; text-align: 'center'}
+
+### Revenue
+
+**$12.5M**
+
+↑ 45% YoY
+
+### Growth
+
+**32%**
+
+Target: 30%
+
+### Customers
+
+**8,450**
+
+↑ 28% Growth
+
+::: end
+
+===
+# Product Development
+
+## Recent Launches
+
+1. **CloudSync Pro 2.0** - Enhanced collaboration features
+2. **Mobile App** - iOS and Android native apps
+3. **API v3** - Developer-friendly integration
+4. **Analytics Dashboard** - Real-time insights
+
+===
+# Customer Success
+
+## Notable Wins
+
+- **Fortune 500 Client**: $2M annual contract
+- **Education Sector**: 50+ universities onboarded
+- **Healthcare**: HIPAA-compliant solution deployed
+
+### Testimonials
+
+> TechCorp transformed our workflow. We've seen 60% productivity improvement. - Global Tech Inc.
+
+===
+# Roadmap
+
+## 2025-2026 Timeline
+
+1. **Q4 2025** - Enterprise tier launch and European expansion
+2. **Q1 2026** - AI-powered automation features
+3. **Q2 2026** - Strategic partnerships and integrations
+4. **Q3 2026** - Industry-specific solutions (Healthcare, Finance)
+
+===
+::: {text-align: 'center'; padding: '50px'}
+# Next Steps
+
+## Driving Innovation Forward
+
+Let's continue building the future together
+
+investors@techcorp.com | www.techcorp.com
+::: end

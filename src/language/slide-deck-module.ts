@@ -1,13 +1,41 @@
 import {
     createDefaultModule, createDefaultSharedModule, DefaultSharedModuleContext, inject,
-    LangiumServices, LangiumSharedServices, Module, PartialLangiumServices, DefaultTokenBuilder
+    LangiumServices, LangiumSharedServices, Module, PartialLangiumServices, DefaultTokenBuilder,
+    AstNode, CstNode, DefaultNameProvider, DefaultScopeProvider, ReferenceInfo, Scope,
+    findNodeForProperty, getDocument, streamAllContents
 } from 'langium';
-import { SlideDeckMLGeneratedModule, SlideDeckMlGeneratedSharedModule } from './generated/module';
+import { SlideDeckGeneratedModule, SlideDeckGeneratedSharedModule } from './generated/module';
+import { isChoice, isEditor, isOutput } from './generated/ast';
+import { SlideDeckCompletionProvider } from './slide-deck-completion';
+
+class SlideDeckNameProvider extends DefaultNameProvider {
+    override getName(node: AstNode): string | undefined {
+        if (isOutput(node)) return node.id;
+        if (isChoice(node)) return node.choice;
+        return super.getName(node);
+    }
+
+    override getNameNode(node: AstNode): CstNode | undefined {
+        if (isOutput(node)) return findNodeForProperty(node.$cstNode, 'id');
+        if (isChoice(node)) return findNodeForProperty(node.$cstNode, 'choice');
+        return super.getNameNode(node);
+    }
+}
+
+class SlideDeckScopeProvider extends DefaultScopeProvider {
+    override getScope(context: ReferenceInfo): Scope {
+        if (isEditor(context.container) && context.property === 'output') {
+            const root = getDocument(context.container).parseResult.value;
+            return this.createScopeForNodes(streamAllContents(root).filter(isOutput));
+        }
+        return super.getScope(context);
+    }
+}
 
 /**
  * Custom TokenBuilder that prioritizes specific terminals
  */
-class SlideDeckMLTokenBuilder extends DefaultTokenBuilder {
+class SlideDeckTokenBuilder extends DefaultTokenBuilder {
     protected override buildTerminalTokens(grammar: any) {
         const tokens = super.buildTerminalTokens(grammar);
         
@@ -21,10 +49,13 @@ class SlideDeckMLTokenBuilder extends DefaultTokenBuilder {
                 t.name === '>' ||
                 t.name === 'MEDIA_LINE' ||
                 t.name === 'CODE_BLOCK' ||
+                t.name === 'TABLE' ||
                 t.name === 'NESTED_STYLE_DELIMITER' ||  // Must be before STYLE_DELIMITER
+                t.name === 'STYLE_END' ||
                 t.name === 'STYLE_DELIMITER' ||
                 t.name === 'STYLE_ATTRS' ||
                 t.name === 'TRANSITION_ATTR' ||
+                t.name === 'AUTO_ANIMATE_ATTR' ||
                 t.name === 'FRAGMENT_ATTRS' ||
                 t.name === 'SYNC_DELIMITER_KEEP' ||
                 t.name === 'SYNC_DELIMITER' ||
@@ -33,6 +64,7 @@ class SlideDeckMLTokenBuilder extends DefaultTokenBuilder {
                 // Include keyword tokens for metadata
                 t.name === '{' || t.name === '}' || t.name === ':' ||
                 t.name === 'author' || t.name === 'title'||
+                t.name === 'FOOTER_KEY' || t.name === 'COVER_IMAGE_KEY' || t.name === 'TEMPLATE_DEFINITION' ||
                 t.name === 'logo' || t.name === 'transition' || t.name === 'chalkboard' ||
                 t.name === 'chalkboard-theme' || t.name === 'chalkboard-boardmarker-width' ||
                 t.name === 'chalkboard-chalk-width' || t.name === 'chalkboard-chalk-effect' ||
@@ -48,7 +80,7 @@ class SlideDeckMLTokenBuilder extends DefaultTokenBuilder {
 /**
  * Declaration of custom services - add your own service classes here.
  */
-export type SlideDeckMlAddedServices = {
+export type SlideDeckAddedServices = {
     validation: {}
 }
 
@@ -56,20 +88,27 @@ export type SlideDeckMlAddedServices = {
  * Union of Langium default services and your custom services - use this as constructor parameter
  * of custom service classes.
  */
-export type SlideDeckMlServices = LangiumServices & SlideDeckMlAddedServices;
+export type SlideDeckServices = LangiumServices & SlideDeckAddedServices;
 
 /**
  * Dependency injection module that overrides Langium default services and contributes the
  * declared custom services. The Langium defaults can be partially specified to override only
  * selected services, while the custom services must be fully specified.
  */
-export const SlideDeckMLModule: Module<
-    SlideDeckMlServices,
-    PartialLangiumServices & SlideDeckMlAddedServices
+export const SlideDeckModule: Module<
+    SlideDeckServices,
+    PartialLangiumServices & SlideDeckAddedServices
 > = {
     validation: {},
     parser: {
-        TokenBuilder: () => new SlideDeckMLTokenBuilder(),
+        TokenBuilder: () => new SlideDeckTokenBuilder(),
+    },
+    references: {
+        NameProvider: () => new SlideDeckNameProvider(),
+        ScopeProvider: services => new SlideDeckScopeProvider(services),
+    },
+    lsp: {
+        CompletionProvider: services => new SlideDeckCompletionProvider(services),
     },
 };
 
@@ -88,21 +127,21 @@ export const SlideDeckMLModule: Module<
  * @param context Optional module context with the LSP connection
  * @returns An object wrapping the shared services and the language-specific services
  */
-export function createSlideDeckMlServices(
+export function createSlideDeckServices(
     context: DefaultSharedModuleContext
 ): {
     shared: LangiumSharedServices
-    SlideDeckMl: SlideDeckMlServices
+    SlideDeck: SlideDeckServices
 } {
     const shared = inject(
         createDefaultSharedModule(context),
-        SlideDeckMlGeneratedSharedModule
+        SlideDeckGeneratedSharedModule
     )
-    const SlideDeckMl = inject(
+    const SlideDeck = inject(
         createDefaultModule({ shared }),
-        SlideDeckMLGeneratedModule,
-        SlideDeckMLModule
+        SlideDeckGeneratedModule,
+        SlideDeckModule
     )
-    shared.ServiceRegistry.register(SlideDeckMl)
-    return { shared, SlideDeckMl }
+    shared.ServiceRegistry.register(SlideDeck)
+    return { shared, SlideDeck }
 }

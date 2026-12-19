@@ -1,451 +1,139 @@
-# SlideDeckML
+# SlideDeck
 
-A powerful Domain-Specific Language (DSL) for creating modern, interactive reveal.js presentations using an intuitive markdown-like syntax.
+**Your ideas, your editor, your slides.** Write in VS Code and watch your
+presentation come to life beside your text. Arrange visually, bring code to
+life, and share a polished presentation without leaving your editor.
 
-## Project Context
+[Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=slidedeck.slidedeck)
+ · [Try the tutorial](https://jdeantoni.github.io/SlideDeck/tutorial.html)
+ · [Explore feature examples](https://jdeantoni.github.io/SlideDeck/features.html)
 
-This project was developed as part of the **Domain Specific Language (DSL)** course at **Université Côte d'Azur** (SI5/M2 INFO, 2025-2026) under the supervision of **Julien Deantoni**.
+![SlideDeck in VS Code: slide source on the left and live preview on the right](docs/images/live-preview.png)
 
-### Academic Objective
+*Write on the left. See the slide on the right. [Try this example](docs/examples/showcase.slidedeck).*
 
-The goal was to design and implement a DSL that enables computer science students and teachers to quickly create sophisticated web-based slide decks without directly writing HTML5. The DSL had to support:
-- Core presentation features (slides, templates, media, customization)
-- Modern features (transitions, animations, non-linear navigation, annotations)
-- Offline usage capability
-- Cross-platform compatibility
+## A smoother way to make slides
 
-### Technology Choice
+### Write and preview, side by side
 
-We selected **reveal.js** as our target framework and **Langium** as our DSL implementation technology, providing a robust and extensible foundation for presentation generation.
+Create a `.slidedeck` file and open **SlideDeck: Open Preview to the Side**.
+The preview updates as you type, even before you save, and follows your cursor
+to the current slide. Double-click slide content to jump back to its source.
+Syntax highlighting, completion, diagnostics and snippets make writing easy.
 
-## Team Members
+### Layout by eye, not by guessing
 
-- [**Roxane BACON**](https://github.com/RoxaneBacon)
-- [**Baptiste LACROIX**](https://github.com/BaptisteLacroix)
-- [**Baptiste ROYER**](https://github.com/BaptisteRoyer24)
-- [**Théo VIDAL**](https://github.com/Dalvii)
+![SlideDeck preview with Edit layout active and a styled block outlined for dragging](docs/images/layout-editing.png)
 
-**Repository**: https://github.com/RoxaneBacon/sse-dsl-SlideDeckML
+Turn on **Edit layout** and drag images or styled blocks directly in the
+preview. Select an image and drag its corner to resize it; hold **Shift** to
+keep its proportions. SlideDeck writes your changes back to the source as
+undoable edits.
+
+Need a picture? Copy a screenshot or image file and paste it into your saved
+slide source. SlideDeck saves it in an `img` folder and inserts the reference.
+Use **Draw** in the preview to add arrows, shapes or pen strokes, then
+**Save fragments** to turn them into revealable steps.
+
+### Code that tells a story
+
+![A SlideDeck slide with an interactive JavaScript editor and its output](docs/images/live-code.png)
+
+*Run JavaScript in the slide itself. [Try this example](docs/examples/code-demo.slidedeck).*
+
+- **Highlight:** show syntax-highlighted code in your slides.
+- **Animate:** reveal code line by line, or highlight blocks, functions or
+  classes as you explain. Synchronize explanations with each step.
+- **Run:** embed an editable code editor and output in your presentation for
+  JavaScript, Python or SQL.
+
+See the [code examples](https://jdeantoni.github.io/SlideDeck/features.html#code)
+and [interactive editor example](https://jdeantoni.github.io/SlideDeck/features.html#interactive).
+
+### Ready to present or share
+
+![The example slide exported as a standalone HTML presentation](docs/images/exported-slide.png)
+
+*The same slide, ready to present in a browser.*
+
+The buttons above your source put the whole workflow within reach:
+
+| Action | What it does |
+| --- | --- |
+| **Open Preview to the Side** | See your slides while you edit. |
+| **Generate HTML** | Choose where to save your browser-ready presentation. |
+| **Export PDF** | Capture slides and fragment steps in a PDF. |
+| **Start Presentation** | Generate HTML and open it in a browser. |
+
+Use themes, reusable templates, columns, images, video, tables and LaTeX to
+make the deck yours. Add transitions, fragments, quizzes, QR codes or a
+chalkboard when you need more interaction.
+
+## Get started in a minute
+
+1. **Install** SlideDeck from the Extensions view in VS Code, or use the
+   [Marketplace page](https://marketplace.visualstudio.com/items?itemName=slidedeck.slidedeck).
+2. **Create and save** a file called `talk.slidedeck` and paste in:
+
+   ```slidedeck
+   {
+     author: "Your Name"
+     title: "My first presentation"
+     theme: "white"
+   }
+   ===
+   # Hello, SlideDeck
+   Write your ideas in **plain text**.
+   ===
+   ## What's next?
+   - Add an image
+   - Try the live preview
+   - Share your slides
+   ```
+
+3. **Preview** by clicking **Open Preview to the Side** in the editor title
+   bar. Edit your text and watch the slides update.
+4. **Present or share** with **Start Presentation**, **Generate HTML**, or
+   **Export PDF**.
+
+The same actions are available from the Command Palette: search for
+`SlideDeck`. Existing `.sdml` files are supported too.
+
+Type `sdml-` to explore the snippets, or follow the
+[hands-on tutorial](https://jdeantoni.github.io/SlideDeck/tutorial.html) to
+add an image, arrange it, animate your ideas and draw on a slide.
+
+## Good to know
+
+- The extension supports VS Code 1.67 or later; image pasting requires
+  VS Code 1.97 or later and a saved local source file on the extension host.
+- Open a trusted workspace for the preview. The preview and some presentation
+  features load libraries from the internet; embedded code editors and their
+  Python and SQL runtimes require a connection.
+- PDF export requires [DeckTape](https://github.com/astefanutti/decktape)
+  installed separately. Starting a presentation opens Firefox by default and
+  requires a local VS Code extension host; the browser can be configured.
+- Layout editing supports images and styled blocks, not every slide element.
+  See the [reference](REFERENCE.md#vs-code-native-editor-and-preview) for
+  details and limitations. Save the source to keep layout and drawing
+  changes, and keep its `img` folder with it.
 
 ## Documentation
 
-- **[User Guide (French)](GUIDE_UTILISATEUR.md)**: Complete syntax reference with examples
-- **[Technical Report (French)](docs/RAPPORT.md)**: Domain model, architecture, and implementation details
-- **[Developer Guide](DEV_MODE.md)**: Development server and advanced features
-
-## Features
-
-- **Intuitive Syntax**: Write slides with familiar markdown-style syntax
-- **Rich Content**: Support for headings, text formatting, lists, code blocks, math (LaTeX), media (images, videos, YouTube)
-- **Advanced Features**: 
-  - Multiple presentation themes and templates (academic, business, conference, technical, minimal)
-  - Interactive chalkboard and annotations
-  - Code syntax highlighting
-  - Fragment animations and transitions
-  - Absolute positioning
-  - Integrated IDE for live code editing
-  - Interactive quiz system with real-time results
-  - QR code generation
-- **Metadata Support**: Configure theme, author, title, logo, custom CSS, and more
-- **reveal.js Output**: Generates beautiful HTML presentations powered by reveal.js
-- **Offline Support**: All generated presentations work without internet connection
-
-## Quick Start
-
-### Prerequisites
-
-- **Node.js** (version 14 or higher)
-- **npm** (comes with Node.js)
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/RoxaneBacon/sse-dsl-SlideDeckML.git
-cd sse-dsl-SlideDeckML
-
-# Install dependencies
-npm install
-
-# Generate the Langium parser
-npm run langium:generate
-
-# Build the project
-npm run build
-```
-
-## Usage
-
-### 1. Write Your Presentation
-
-Create a `.sdml` file with your content. Here's a simple example:
-
-```sdml
-{
-    author: "Your Name"
-    title: "My First Presentation"
-    theme: "black"
-}
-===
-# Welcome to SlideDeckML
-This is my first slide created with SlideDeckML!
-
-===
-
-## What Can I Do?
-
-- Write in **bold** and *italic*
-- Add `code snippets`
-- Create lists and much more!
-
-===
-
-### Thank You!
-Questions?
-```
-
-For complete syntax documentation, see the **[User Guide](GUIDE_UTILISATEUR.md)**.
-
-### 2. Compile to HTML
-
-**Option A: Using build scripts (recommended)**
-
-For **Windows (PowerShell)**:
-```powershell
-# Compile a single file
-.\build-and-compile.ps1 -InputPath examples/sdml/01-simple-markdown.sdml
-
-# Compile all files in a directory
-.\build-and-compile.ps1 -InputPath examples/sdml -OutputPath examples/html
-
-# Skip build step (if already built)
-.\build-and-compile.ps1 -InputPath examples/sdml/01-simple-markdown.sdml -SkipBuild
-```
-
-For **Linux/Mac (Bash)**:
-```bash
-# Compile a single file
-./build-and-compile.sh examples/sdml/01-simple-markdown.sdml
-
-# Compile all files in a directory
-./build-and-compile.sh examples/sdml examples/html
-
-# Skip build step (if already built)
-./build-and-compile.sh examples/sdml/01-simple-markdown.sdml "" --skip-build
-```
-
-**Option B: Manual compilation**
-
-```bash
-# Using npm script
-npm run compile examples/sdml/demo.sdml -o output.html
-
-# Using CLI directly
-node out/cli/main.js compile examples/sdml/demo.sdml -o output.html
-```
-
-The build scripts automatically:
-- Regenerate the parser (`npm run langium:generate`)
-- Compile TypeScript (`npm run build`)
-- Compile the specified `.sdml` file(s) to HTML
-- Provide colored progress messages and error reporting
-
-### 3. Open in Browser
-
-Simply open the generated HTML file in your web browser:
-
-```bash
-# Windows
-start output.html
-
-# Mac
-open output.html
-
-# Linux
-xdg-open output.html
-```
-
-### 4. Development Server (Optional)
-
-For live editing and preview:
-
-```bash
-npm run dev examples/sdml/demo.sdml
-```
-
-This starts a development server that automatically reloads when you save changes to your `.sdml` file.
-
-## Example Gallery
-
-The `examples/` folder contains comprehensive examples demonstrating all features:
-
-| Example | Description |
-|---------|-------------|
-| `01-simple-markdown.sdml` | Basic markdown syntax |
-| `02-code-highlighting.sdml` | Code blocks with syntax highlighting |
-| `03-code-sync.sdml` | Synchronized code fragments |
-| `04-latex.sdml` | Mathematical equations with LaTeX |
-| `05-styling.sdml` | Text styling and formatting |
-| `06-media.sdml` | Images and videos |
-| `07-absolute-positioning.sdml` | Custom element positioning |
-| `08-template-academic.sdml` | Academic presentation template |
-| `09-template-business.sdml` | Business presentation template |
-| `10-template-technical.sdml` | Technical presentation template |
-| `11-template-minimal.sdml` | Minimalist template |
-| `12-template-conference.sdml` | Conference presentation template |
-| `13-chalkboard-simple.sdml` | Basic chalkboard functionality |
-| `14-chalkboard-advanced.sdml` | Advanced chalkboard features |
-| `16-fragments.sdml` | Fragment animations |
-| `17-transitions.sdml` | Slide transitions |
-| `18-youtube-media.sdml` | Embedded YouTube videos |
-| `19-integrated-ide.sdml` | Live code editor integration |
-| `20-qrcode.sdml` | QR code generation |
-| `21-quiz.sdml` | Interactive quiz system |
-| `complete-demo.sdml` | Comprehensive feature showcase |
-
-## Interactive Quiz Server
-
-SlideDeckML includes a standalone quiz server for real-time interactive presentations.
-
-### Setup
-
-```bash
-cd standalone-quiz-server
-npm install
-```
-
-### Start the Server
-
-```bash
-npm run start-server
-```
-
-### Make Server Accessible on Network
-
-```bash
-npx http-server -p 3000 -a 0.0.0.0
-```
-
-Participants can then connect via their browsers to participate in live quizzes during your presentation.
-
-## Syntax Reference
-
-### Metadata Block
-
-Configure your presentation at the top of your `.sdml` file:
-
-```sdml
-{
-    author: "Your Name"
-    title: "Presentation Title"
-    theme: "black"          // Options: black, white, league, beige, sky, night, serif, simple, solarized
-    logo: "path/to/logo.png"
-    css: "custom-styles.css"
-    chalkboard: "true"
-    chalkboard-theme: "chalkboard"
-}
-```
-
-### Headings
-
-```sdml
-# Level 1 Heading (H1)
-## Level 2 Heading (H2)
-### Level 3 Heading (H3)
-```
-
-### Text Formatting
-
-```sdml
-**bold text**
-*italic text*
-`inline code`
-```
-
-### Lists
-
-```sdml
-- Unordered item 1
-- Unordered item 2
-  - Nested item
-
-1. Ordered item 1
-2. Ordered item 2
-```
-
-### Code Blocks
-
-```sdml
-```language
-code here
-` ` `
-```
-
-### Images and Media
-
-```sdml
-![alt text](path/to/image.png)
-![alt text](path/to/image.png){width:50%}
-
-// YouTube videos
-![YouTube Video](https://www.youtube.com/watch?v=VIDEO_ID)
-```
-
-### Slide Separator
-
-```sdml
-===
-```
-
-For complete syntax documentation, refer to the **[User Guide](GUIDE_UTILISATEUR.md)**.
-
-## 🏗️ Project Architecture
-
-```
-sse-dsl-SlideDeckML/
-├── src/
-│   ├── language/
-│   │   ├── slide-deck.langium           # Grammar definition (DSL syntax)
-│   │   └── slide-deck-module.ts         # Langium module setup
-│   ├── generator/
-│   │   └── html-generator.ts            # HTML generation logic (compiler)
-│   ├── cli/
-│   │   └── main.ts                      # CLI entry point
-│   ├── dev-server/                      # Development server with live reload
-│   ├── quiz-server/                     # Quiz server implementation
-│   └── extension.ts                     # VS Code extension
-├── examples/
-│   ├── sdml/                            # Example .sdml files
-│   ├── html/                            # Generated HTML presentations
-│   └── templates/                       # Presentation templates
-├── standalone-quiz-server/              # Deployable quiz server
-├── syntaxes/
-│   └── slidedeckml.tmLanguage.json      # Syntax highlighting definition
-├── docs/
-│   └── RAPPORT.md                       # Technical report (French)
-├── tests/                               # Unit tests
-├── build-and-compile.ps1                # Build script (PowerShell)
-├── build-and-compile.sh                 # Build script (Bash)
-├── GUIDE_UTILISATEUR.md                 # User guide (French)
-├── DEV_MODE.md                          # Developer documentation
-├── langium-config.json                  # Langium configuration
-├── package.json                         # Node.js dependencies
-└── tsconfig.json                        # TypeScript configuration
-```
-
-### Key Technologies
-
-- **Langium**: Framework for building DSLs with TypeScript
-- **TypeScript**: Implementation language
-- **reveal.js**: Target presentation framework
-- **Node.js**: Runtime environment
-- **Express**: Web server for development mode and quiz server
-- **Socket.IO**: Real-time communication for quiz features
-
-## Development
-
-### Generate Langium Parser
-
-After modifying the grammar in `src/language/slide-deck.langium`:
-
-```bash
-npm run langium:generate
-```
-
-### Build TypeScript
-
-```bash
-npm run build
-```
-
-### Watch Mode (Development)
-
-For automatic rebuilding during development:
-
-```bash
-npm run langium:watch    # Watch grammar changes
-npm run watch            # Watch TypeScript changes
-```
-
-### Testing
-
-```bash
-# Run tests
-node tests/test-lexer.js
-node tests/test-parse.js
-```
-
-## Available Themes
-
-SlideDeckML supports all standard reveal.js themes:
-
-- `black` (default)
-- `white`
-- `league`
-- `beige`
-- `sky`
-- `night`
-- `serif`
-- `simple`
-- `solarized`
-
-Custom themes can be added via the `css` metadata field.
-
-## Templates
-
-Pre-built templates are available in `examples/templates/`:
-
-- **Academic**: Research presentations with citation support
-- **Business**: Corporate-style presentations
-- **Conference**: Professional conference talks
-- **Technical**: Technical documentation and tutorials
-- **Minimal**: Clean, distraction-free design
-
-Use templates by copying and modifying the example files.
-
-## Implementation Highlights
-
-### Domain Model
-
-The DSL is built around a clear domain model:
-- **Presentation**: Root container
-- **Metadata**: Configuration (theme, author, title, etc.)
-- **Slide**: Individual slide container
-- **Block**: Content elements (headings, paragraphs, code, media, etc.)
-
-See the **[Technical Report](docs/RAPPORT.md)** for the complete class diagram.
-
-### Concrete Syntax
-
-The grammar is defined in BNF-like form using Langium:
-- Intuitive markdown-inspired syntax
-- Extensible metadata system
-- Support for complex nested structures
-- Fragment and animation control
-
-### Compiler Pipeline
-
-1. **Lexical Analysis**: Tokenization of `.sdml` source
-2. **Parsing**: AST (Abstract Syntax Tree) generation
-3. **Semantic Analysis**: Validation and type checking
-4. **Code Generation**: HTML/JavaScript output with reveal.js integration
-
-## Contributing
-
-This project was developed as an academic assignment. For questions or contributions:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## License
-
-MIT License - See the project for details.
-
-## Contact
-
-For questions or support:
-- **Repository**: https://github.com/RoxaneBacon/sse-dsl-SlideDeckML
-- **Course**: Domain Specific Language (DSL) - SI5/M2 INFO
-- **Institution**: Université Côte d'Azur
+- [Getting started](https://jdeantoni.github.io/SlideDeck/guide.html)
+- [Step-by-step tutorial](https://jdeantoni.github.io/SlideDeck/tutorial.html)
+- [Feature examples and live previews](https://jdeantoni.github.io/SlideDeck/features.html)
+- [Full reference, CLI and advanced usage](REFERENCE.md)
+- [User guide (French)](GUIDE_UTILISATEUR.md)
+- [Developer guide](DEV_MODE.md) and [technical report (French)](docs/RAPPORT.md)
+
+## Credits and license
+
+SlideDeck is a fork of [SlideDeckML](https://github.com/RoxaneBacon/sse-dsl-SlideDeckML),
+originally created by [Roxane Bacon](https://github.com/RoxaneBacon),
+[Baptiste Lacroix](https://github.com/BaptisteLacroix),
+[Baptiste Royer](https://github.com/BaptisteRoyer24), and
+[Théo Vidal](https://github.com/Dalvii) as a university project supervised by
+[Julien Deantoni](https://github.com/jdeantoni), who maintains this fork.
+
+Released under the [MIT License](LICENSE).

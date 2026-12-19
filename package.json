@@ -1,13 +1,140 @@
 {
-  "name": "slidedeckml",
-  "version": "1.0.0",
-  "description": "A DSL for creating reveal.js slides from simplified markdown using Langium",
+  "name": "slidedeck",
+  "displayName": "SlideDeck",
+  "publisher": "slidedeck",
+  "version": "1.0.21",
+  "description": "A DSL for creating reveal.js slides from extended markdown",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jdeantoni/SlideDeck.git"
+  },
   "main": "./out/extension.js",
   "bin": {
-    "slidedeckml": "./out/cli/main.js"
+    "slidedeck": "./out/cli/main.js"
+  },
+  "activationEvents": [
+    "onLanguage:slidedeck",
+    "onCommand:slidedeck.openPreview",
+    "onCommand:slidedeck.compileHtml",
+    "onCommand:slidedeck.exportPdf",
+    "onCommand:slidedeck.startPresentation",
+    "onCommand:slidedeck.exportCardStyles"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "slidedeck",
+        "aliases": [
+          "SlideDeck"
+        ],
+        "extensions": [
+          ".slidedeck",
+          ".sdml"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/slidedeck-file.svg",
+          "dark": "./icons/slidedeck-file.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "slidedeck",
+        "scopeName": "source.slidedeck",
+        "path": "./vscode/slidedeck.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "slidedeck.openPreview",
+        "title": "SlideDeck: Open Preview to the Side",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "slidedeck.compileHtml",
+        "title": "SlideDeck: Generate HTML",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "slidedeck.exportPdf",
+        "title": "SlideDeck: Export PDF",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "slidedeck.startPresentation",
+        "title": "SlideDeck: Start Presentation",
+        "icon": "$(play)"
+      },
+      {
+        "command": "slidedeck.exportCardStyles",
+        "title": "SlideDeck: Export Card Styles"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "slidedeck.openPreview",
+          "when": "editorLangId == slidedeck",
+          "group": "navigation@100"
+        },
+        {
+          "command": "slidedeck.compileHtml",
+          "when": "editorLangId == slidedeck",
+          "group": "navigation@100"
+        },
+        {
+          "command": "slidedeck.exportPdf",
+          "when": "editorLangId == slidedeck",
+          "group": "navigation@100"
+        },
+        {
+          "command": "slidedeck.startPresentation",
+          "when": "editorLangId == slidedeck",
+          "group": "navigation@100"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SlideDeck",
+      "properties": {
+        "slidedeck.browserExecutable": {
+          "type": "string",
+          "default": "firefox",
+          "scope": "machine",
+          "description": "Browser executable or absolute path used to start a presentation."
+        },
+        "slidedeck.browserArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "--new-window"
+          ],
+          "scope": "machine",
+          "description": "Arguments passed to the browser before the presentation URL."
+        },
+        "slidedeck.decktapeExecutable": {
+          "type": "string",
+          "default": "decktape",
+          "scope": "machine",
+          "description": "DeckTape executable or JavaScript entrypoint path used to export presentations to PDF."
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Preview executes presentation scripts and accesses local assets."
+    }
   },
   "scripts": {
     "build": "tsc",
+    "package:vsix": "vsce package --out website/slidedeck.vsix",
+    "website:previews": "node website/build-previews.js",
+    "test": "npm run langium:generate && npm run build && node tests/run-tests.js",
     "watch": "tsc --watch",
     "langium:generate": "langium generate",
     "langium:watch": "langium generate --watch",
@@ -22,7 +149,7 @@
     "reveal.js",
     "slides"
   ],
-  "author": "",
+  "author": "Baptiste Lacroix,Roxane Bacon, Baptiste Royer, Théo Vidal, Julien Deantoni",
   "license": "MIT",
   "dependencies": {
     "bcrypt": "^5.0.1",
@@ -34,6 +161,7 @@
     "moment": "^2.29.4",
     "open": "^8.4.0",
     "socket.io": "^4.5.4",
+    "vscode-css-languageservice": "^6.3.10",
     "vscode-languageclient": "^8.0.2",
     "vscode-languageserver": "^8.0.2",
     "vscode-uri": "^3.0.2"
@@ -44,11 +172,21 @@
     "@types/vscode": "^1.56.0",
     "@typescript-eslint/eslint-plugin": "^5.28.0",
     "@typescript-eslint/parser": "^5.28.0",
+    "@vscode/vsce": "^4.1.1",
     "langium-cli": "~1.0.0",
     "typescript": "^5.3.3"
   },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^7.5.24"
+    },
+    "@vscode/vsce": {
+      "minimatch": "^11.0.10"
+    },
+    "lodash": "^4.18.1"
+  },
   "engines": {
-    "node": ">=16.0.0",
-    "vscode": "^1.56.0"
+    "node": ">=18.0.0",
+    "vscode": "^1.67.0"
   }
 }

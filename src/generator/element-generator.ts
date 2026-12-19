@@ -1,6 +1,23 @@
 import { ImageConverter } from "./image-converter";
 import { VideoAssetManager } from "./video-asset-manager";
+import { isFootnoteQuoteEnd, StyleParser } from "./style-parser";
+import { isRootCstNode } from "langium";
+import { List, Media, NestedStyledElement, StyledElement, Table, OrderedListItem, UnorderedListItem, isOrderedListItem } from "../language/generated/ast";
+import { getImageOffset, getImageSize } from "./image-position";
+import { getBlockOffset } from "./block-position";
 import * as path from 'path';
+
+interface NestedListItem {
+    item: OrderedListItem | UnorderedListItem;
+    indentation: number;
+    contentColumn: number;
+    children: NestedListItem[];
+}
+
+function qrCodeHtml(data: string, style: string = ''): string {
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data)}`;
+    return `<img src="${qrUrl}" alt="QR Code"${style} class="qr-code-standalone">`;
+}
 
 /**
  * This module is responsible for generating HTML elements from the AST nodes.
@@ -11,7 +28,29 @@ export class ElementGenerator {
     textProcessor = new TextProcessor();
     private sourceFilePath?: string;
     private videoAssetManager = new VideoAssetManager();
+    private previewImagePositions = false;
+    private imageMappings: Array<{ start: number; end: number; content: string }> = [];
+    private blockMappings: Array<{ start: number; end: number; content: string; style?: string }> = [];
 
+    public enablePreviewImagePositions(): void {
+        this.previewImagePositions = true;
+    }
+
+    public getImageMappings(): Array<{ start: number; end: number; content: string }> {
+        return this.imageMappings;
+    }
+
+    public getBlockMappings(): Array<{ start: number; end: number; content: string; style?: string }> {
+        return this.blockMappings;
+    }
+
+    public getBlockPreviewAttributes(block: StyledElement | NestedStyledElement): string {
+        const cst = block.$cstNode;
+        const offset = getBlockOffset(block.style);
+        if (!this.previewImagePositions || !cst || !offset) return '';
+        this.blockMappings.push({ start: cst.offset, end: cst.end, content: cst.text, style: block.style });
+        return ` data-sd-block="${cst.offset}" data-sd-x="${offset.x}" data-sd-y="${offset.y}"`;
+    }
     /**
      * Set the source file path for resolving relative image paths
      * @param filePath Absolute path to the .sdml file
@@ -51,36 +90,122 @@ export class ElementGenerator {
         return `            <p${style}>${this.textProcessor.processInlineText(paragraph.text)}</p>`;
     }
 
-    /**
-     * Generate a pointed list element
-     * @param list The pointed list AST node
-     * @returns The HTML string for the pointed list
-     */
-    public generatePointedList(list: any, style: string = ''): string {
-        const items = list.items
-            .map((item: any) => {
-                // Access text directly from the AST
-                const text = item.text;
-                return `                <li>${this.textProcessor.processInlineText(text)}</li>`;
-            })
-            .join('\n');
-        return `            <ul${style}>\n${items}\n            </ul>`;
+    public generateTable(table: Table): string {
+        const lines = table.content.split(/\r?\n/);
+        const header = this.splitTableRow(lines[0]);
+        const delimiters = this.splitTableRow(lines[1]);
+        if (!/(?:^|[^\\])(?:\\\\)*\|/.test(lines[0]) || header.length !== delimiters.length) {
+            return lines.map(text => this.generateParagraph({ text })).join('\n');
+        }
+        const alignments = delimiters.map(delimiter => {
+            if (delimiter.startsWith(':') && delimiter.endsWith(':')) return 'center';
+            if (delimiter.startsWith(':')) return 'left';
+            if (delimiter.endsWith(':')) return 'right';
+            return '';
+        });
+        const renderCells = (cells: string[], tag: 'th' | 'td'): string => header.map((_, index) => {
+            const alignment = alignments[index] ? ` style="text-align: ${alignments[index]}"` : '';
+            return `<${tag}${alignment}>${this.textProcessor.processInlineText(cells[index] || '')}</${tag}>`;
+        }).join('');
+        const headerCells = renderCells(header, 'th');
+        const body = lines.slice(2).map(line => `                <tr>${renderCells(this.splitTableRow(line), 'td')}</tr>`).join('\n');
+        return [
+            '            <table>',
+            `                <thead><tr>${headerCells}</tr></thead>`,
+            ...(body ? ['                <tbody>', body, '                </tbody>'] : []),
+            '            </table>'
+        ].join('\n');
+    }
+
+    private splitTableRow(row: string): string[] {
+        const cells: string[] = [];
+        let cell = '';
+        let hasTrailingPipe = false;
+        const text = row.trim();
+        let index = text.startsWith('|') ? 1 : 0;
+        for (; index < text.length; index++) {
+            const char = text[index];
+            if (char === '\\' && index + 1 < text.length && (text[index + 1] === '|' || text[index + 1] === '\\')) {
+                cell += text[index + 1] === '|' ? '|' : '\\\\';
+                index++;
+                hasTrailingPipe = false;
+            } else if (char === '|') {
+                cells.push(cell.trim());
+                cell = '';
+                hasTrailingPipe = true;
+            } else {
+                cell += char;
+                hasTrailingPipe = false;
+            }
+        }
+        if (!hasTrailingPipe) cells.push(cell.trim());
+        return cells;
     }
 
     /**
-     * Generate an ordered list element
-     * @param list The ordered list AST node
-     * @returns The HTML string for the ordered list
+     * Generate nested ordered and unordered lists
+     * @param list The pointed list AST node
+     * @returns The HTML string for the pointed list
      */
-    public generateOrderedList(list: any, style: string = ''): string {
-        const items = list.items
-            .map((item: any) => {
-                // Access text directly from the AST
-                const text = item.text;
-                return `                <li>${this.textProcessor.processInlineText(text)}</li>`;
-            })
-            .join('\n');
-        return `            <ol${style}>\n${items}\n            </ol>`;
+    public generateList(list: List): string {
+        const cst = list.$cstNode;
+        if (!cst || !isRootCstNode(cst.root)) {
+            throw new Error('Cannot generate a list without source positions');
+        }
+        const lines = cst.root.fullText.split(/\r?\n/);
+        const roots: NestedListItem[] = [];
+        const stack: NestedListItem[] = [];
+        for (const item of list.items) {
+            if (!item.$cstNode) throw new Error('Cannot generate a list item without a source position');
+            const line = lines[item.$cstNode.range.start.line];
+            const match = /^([ \t]*)(?:[-+*]|\d+\.)([ \t]+)/.exec(line);
+            if (!match) throw new Error(`Invalid list item at line ${item.$cstNode.range.start.line + 1}`);
+            const indentation = this.listColumn(match[1]);
+            const contentColumn = this.listColumn(match[0]);
+            const node: NestedListItem = {item, indentation, contentColumn, children: []};
+            while (stack.length > 0 && indentation < stack[stack.length - 1].contentColumn) {
+                stack.pop();
+            }
+            if (stack.length > 0) {
+                stack[stack.length - 1].children.push(node);
+            } else {
+                roots.push(node);
+            }
+            stack.push(node);
+        }
+        return this.renderListItems(roots, 12);
+    }
+
+    private listColumn(text: string): number {
+        let column = 0;
+        for (const char of text) column += char === '\t' ? 4 - column % 4 : 1;
+        return column;
+    }
+
+    private renderListItems(items: NestedListItem[], indent: number): string {
+        const lines: string[] = [];
+        let index = 0;
+        const prefix = ' '.repeat(indent);
+        while (index < items.length) {
+            const first = items[index].item;
+            const ordered = isOrderedListItem(first);
+            const tag = ordered ? 'ol' : 'ul';
+            const start = isOrderedListItem(first) && first.number !== 1 ? ` start="${first.number}"` : '';
+            lines.push(`${prefix}<${tag}${start}>`);
+            while (index < items.length && isOrderedListItem(items[index].item) === ordered) {
+                const node = items[index++];
+                const text = this.textProcessor.processInlineText(node.item.text);
+                if (node.children.length) {
+                    lines.push(`${prefix}    <li>${text}`);
+                    lines.push(this.renderListItems(node.children, indent + 8));
+                    lines.push(`${prefix}    </li>`);
+                } else {
+                    lines.push(`${prefix}    <li>${text}</li>`);
+                }
+            }
+            lines.push(`${prefix}</${tag}>`);
+        }
+        return lines.join('\n');
     }
 
     /**
@@ -98,7 +223,7 @@ export class ElementGenerator {
      * @param media The media AST node
      * @returns The HTML string for the media
      */
-    public async generateMedia(media: any, style: string = ''): Promise<string> {
+    public async generateMedia(media: Media, style: string = ''): Promise<string> {
         const content = media.content;
         
         // Parse the media line: ![alt](url)
@@ -127,7 +252,23 @@ export class ElementGenerator {
             const basePath = this.sourceFilePath ? path.dirname(this.sourceFilePath) : undefined;
             const base64Url = await ImageConverter.convertToBase64Async(url, basePath);
             
-            return `            <img src="${base64Url}" alt="${alt}"${style}>`;
+            const offset = getImageOffset(content);
+            const size = getImageSize(content);
+            if (size) {
+                const sizing = `width: ${size.width}px; height: ${size.height}px; max-width: none; max-height: none`;
+                style = style ? style.replace(/"$/, `; ${sizing}"`) : ` style="${sizing}"`;
+            }
+            if (offset.x !== 0 || offset.y !== 0) {
+                const translate = `translate: ${offset.x}px ${offset.y}px`;
+                style = style ? style.replace(/"$/, `; ${translate}"`) : ` style="${translate}"`;
+            }
+            let source = '';
+            if (this.previewImagePositions && media.$cstNode) {
+                const { offset: start, end } = media.$cstNode;
+                this.imageMappings.push({ start, end, content });
+                source = ` data-sd-image="${start}" data-sd-x="${offset.x}" data-sd-y="${offset.y}"`;
+            }
+            return `            <img src="${base64Url}" alt="${this.textProcessor.escapeHtml(alt)}"${style}${source}>`;
         }
     }
 
@@ -456,10 +597,9 @@ export class ElementGenerator {
     /**
      * Generate synchronized fragments that appear with code highlighting
      * @param syncFragments The sync fragments AST node
-     * @param lastCodeBlock The previous code block to sync with
      * @returns The HTML string for the synchronized fragments
      */
-    public async generateSyncFragments(syncFragments: any, lastCodeBlock: any | null): Promise<string> {
+    public async generateSyncFragments(syncFragments: any): Promise<string> {
         if (!syncFragments.fragments || syncFragments.fragments.length === 0) {
             return '';
         }
@@ -487,7 +627,11 @@ export class ElementGenerator {
                     const basePath = this.sourceFilePath ? path.dirname(this.sourceFilePath) : undefined;
                     const base64Url = await ImageConverter.convertToBase64Async(url, basePath);
                     
-                    content = `<img src="${base64Url}" alt="${this.textProcessor.escapeHtml(alt)}" style="max-width: 100%; height: auto;" />`;
+                    const offset = getImageOffset(fragment.media);
+                    const size = getImageSize(fragment.media);
+                    const translate = offset.x || offset.y ? ` translate: ${offset.x}px ${offset.y}px;` : '';
+                    const sizing = size ? `width: ${size.width}px; height: ${size.height}px; max-width: none; max-height: none;` : 'max-width: 100%; height: auto;';
+                    content = `<img src="${base64Url}" alt="${this.textProcessor.escapeHtml(alt)}" style="${sizing}${translate}" />`;
                 }
             } else if (fragment.text) {
                 // Process text with inline formatting
@@ -509,8 +653,7 @@ export class ElementGenerator {
      */
     public generateQrCode(qrCode: any, style: string = ''): string {
         const data = qrCode.data.replace(/^"|"$/g, ''); // Remove quotes
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data)}`;
-        return `            <img src="${qrUrl}" alt="QR Code"${style} class="qr-code-standalone">`;
+        return `            ${qrCodeHtml(data, style)}`;
     }
 
     /**
@@ -531,16 +674,147 @@ export class ElementGenerator {
  * It handles bold, italic, and underline formatting.
  */
 export class TextProcessor {
+    private styleParser = new StyleParser();
+    private footnotes: {text: string, classes: string[], styles: string[], note?: string}[] = [];
+
+    public resetFootnotes(): void {
+        this.footnotes = [];
+    }
+
+    public renderFootnotes(): string {
+        if (!this.footnotes.length) return '';
+        const items = this.footnotes.map(note => {
+            const classes = note.classes.length ? ` class="${this.escapeHtml(note.classes.join(' '))}"` : '';
+            const styles = note.styles.length ? ` style="${this.escapeHtml(note.styles.join('; '))}"` : '';
+            const title = note.note !== undefined ? ` title="${this.escapeHtml(note.note)}" data-sd-note` : '';
+            const text = this.processTextFormatting(this.escapeHtml(note.text));
+            return `                <li>${classes || styles || title ? `<span${classes}${styles}${title}>${text}</span>` : text}</li>`;
+        }).join('\n');
+        return `            <aside class="slide-footnotes" aria-label="Footnotes">\n                <ol>\n${items}\n                </ol>\n            </aside>`;
+    }
+
     public processInlineText(text: string): string {
-        // First escape HTML entities
-        let result = this.escapeHtml(text);
-        // Process bold (**text**)
-        result = this.processBold(result);
-        // Process underline (__text__)
-        result = this.processUnderline(result);
-        // Process italic (*text* or _text_)
-        result = this.processItalic(result);
+        const replacements: string[] = [];
+        let marker = '\u0000';
+        while (text.includes(marker)) marker += '\u0000';
+        const protect = (html: string): string => {
+            const token = `${marker}${replacements.length}${marker}`;
+            replacements.push(html);
+            return token;
+        };
+        let source = '';
+        for (let i = 0; i < text.length; i++) {
+            if (text[i] === '\\' && i + 1 < text.length && '[]{}\\'.includes(text[i + 1])) {
+                source += protect(this.escapeHtml(text[++i]));
+                continue;
+            }
+            if (text[i] === '!' && text[i + 1] === '[') {
+                const link = /^!\[([^\[\]\r\n]+)\][ \t]+"([^"\r\n]*)"/.exec(text.slice(i));
+                if (link) {
+                    if (link[1] === 'QR') {
+                        source += protect(qrCodeHtml(link[2]));
+                    } else {
+                        const url = link[2];
+                        if (!url || /[\u0000-\u0020\u007f\\]/.test(url) ||
+                            /^(?:javascript|vbscript|data):/i.test(url)) {
+                            throw new Error(`Invalid hyperlink destination: ${url}`);
+                        }
+                        source += protect(`<a href="${this.escapeHtml(url)}">${this.processInlineText(link[1])}</a>`);
+                    }
+                    i += link[0].length - 1;
+                    continue;
+                }
+            }
+            if (text[i] === '[') {
+                const span = this.findInlineSpan(text, i);
+                if (span) {
+                    const attributes = this.styleParser.parseInlineAttributes(span.attributes);
+                    if (attributes) {
+                        const classes = attributes.classes.length
+                            ? ` class="${this.escapeHtml(attributes.classes.join(' '))}"`
+                            : '';
+                        const styles = attributes.styles.length
+                            ? ` style="${this.escapeHtml(attributes.styles.join('; '))}"`
+                            : '';
+                        const note = attributes.note !== undefined
+                            ? ` title="${this.escapeHtml(attributes.note)}" data-sd-note`
+                            : '';
+                        const content = this.processInlineText(span.content);
+                        let marker = '';
+                        if (attributes.footnote !== undefined) {
+                            this.footnotes.push(attributes.footnote);
+                            marker = `<sup class="footnote-marker">[${this.footnotes.length}]</sup>`;
+                        }
+                        source += protect(`<span${classes}${styles}${note}>${content}</span>${marker}`);
+                        i = span.end;
+                        continue;
+                    }
+                    if (/\bfootnote\s*:\s*\[/.test(span.attributes)) {
+                        source += protect(this.escapeHtml(text.slice(i, span.end + 1)));
+                        i = span.end;
+                        continue;
+                    }
+                }
+            }
+            source += text[i];
+        }
+
+        let result = this.processTextFormatting(this.escapeHtml(source));
+        for (let i = 0; i < replacements.length; i++) {
+            result = result.split(`${marker}${i}${marker}`).join(replacements[i]);
+        }
         return result;
+    }
+
+    private processTextFormatting(text: string): string {
+        return this.processItalic(this.processUnderline(this.processBold(text)));
+    }
+
+    private findInlineSpan(text: string, start: number): {content: string, attributes: string, end: number} | undefined {
+        let depth = 1;
+        let close = start + 1;
+        for (; close < text.length; close++) {
+            if (text[close] === '\\' && close + 1 < text.length) {
+                close++;
+            } else if (text[close] === '[') {
+                depth++;
+            } else if (text[close] === ']' && --depth === 0) {
+                break;
+            }
+        }
+        if (depth !== 0) return undefined;
+        let open = close + 1;
+        while (text[open] === ' ' || text[open] === '\t') open++;
+        if (text[open] !== '{') return undefined;
+
+        let quote = '';
+        let braceDepth = 0;
+        let bracketDepth = 0;
+        for (let end = open + 1; end < text.length; end++) {
+            const char = text[end];
+            if (quote && char === '\\' && end + 1 < text.length) {
+                end++;
+            } else if (quote && char === quote && (bracketDepth === 0 || isFootnoteQuoteEnd(text, end))) {
+                quote = '';
+            } else if (!quote && (char === "'" || char === '"')) {
+                quote = char;
+            } else if (!quote && char === '[') {
+                bracketDepth++;
+            } else if (!quote && char === ']' && bracketDepth > 0) {
+                bracketDepth--;
+            } else if (!quote && char === '{') {
+                braceDepth++;
+            } else if (!quote && char === '}' && braceDepth > 0) {
+                braceDepth--;
+            } else if (!quote && char === '}') {
+                return {
+                    content: text.slice(start + 1, close),
+                    attributes: text.slice(open + 1, end),
+                    end
+                };
+            }
+        }
+        return undefined;
     }
 
     /**

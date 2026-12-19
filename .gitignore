@@ -4,6 +4,8 @@ node_modules/
 # Build outputs
 out/
 dist/
+website/slidedeck.vsix
+website/previews/
 
 # Generated files
 src/language/generated/
@@ -11,6 +13,9 @@ syntaxes/
 
 # IDE
 .vscode/
+!.vscode/
+.vscode/*
+!.vscode/launch.json
 .idea/
 *.swp
 *.swo
