@@ -47,7 +47,7 @@ class SlidePreview implements vscode.Disposable {
     private ready = false;
     private pendingError: string | undefined;
     private compiledVersion: number | undefined;
-    private cssFilePath: string | undefined;
+    private cssFilePaths: string[] = [];
     private displayedRevision: number | undefined;
     private imageMappings = new Map<number, { start: number; end: number; content: string }>();
     private blockMappings = new Map<number, { start: number; end: number; content: string; style?: string }>();
@@ -77,7 +77,7 @@ class SlidePreview implements vscode.Disposable {
                 if (event.document.uri.toString() === this.document.uri.toString()) this.schedule();
             }),
             vscode.workspace.onDidSaveTextDocument(document => {
-                if (document.uri.scheme === 'file' && document.uri.fsPath === this.cssFilePath) this.schedule();
+                if (document.uri.scheme === 'file' && this.cssFilePaths.includes(document.uri.fsPath)) this.schedule();
             }),
             vscode.window.onDidChangeTextEditorSelection(event => {
                 if (event.textEditor.document.uri.toString() === this.document.uri.toString()) {
@@ -273,7 +273,7 @@ class SlidePreview implements vscode.Disposable {
             }
             this.startLines = result.slideStartLines || [];
             this.slideEndOffsets = result.slideEndOffsets || [];
-            this.cssFilePath = result.cssFilePath;
+            this.cssFilePaths = result.cssFilePaths || [];
             this.imageMappings = new Map((result.imageMappings || []).map(mapping => [mapping.start, mapping]));
             this.blockMappings = new Map((result.blockMappings || []).map(mapping => [mapping.start, mapping]));
             const html = this.previewHtml(result.html, revision, version);

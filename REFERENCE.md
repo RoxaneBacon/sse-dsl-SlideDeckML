@@ -99,12 +99,15 @@ Put a metadata header in a separate file, for example `shared-header.slidedeck`:
 ```
 
 Import it at the very beginning of a presentation. An optional partial
-metadata block immediately after the import overrides individual values:
+metadata block immediately after the import overrides individual values.
+CSS is the exception: presentation CSS is appended after template CSS, so the
+normal CSS cascade determines which declarations win:
 
 ```slidedeck
 @import "shared-header.slidedeck"
 {
   title: "My presentation"
+  css: ".reveal h1 { color: coral; }"
 }
 ===
 # Welcome
@@ -134,7 +137,8 @@ dashed footer on every slide. `cover-image` accepts a local image path or a
 content. Both settings are optional and can be overridden
 in the deck; use `footer: "false"` to disable the footer. Put them after `css`
 and before `transition`. A cover image inherited from a template is relative to
-that template; a cover-image override is relative to the presentation. Other
+that template; a cover-image override is relative to the presentation. CSS files
+referenced by `@file:` are resolved relative to the file declaring them. Other
 metadata asset paths remain relative to the presentation.
 Save a new presentation before importing; missing or invalid templates are
 reported as errors. Template changes are read on the next compilation or deck
@@ -215,11 +219,23 @@ An important point.
 ::: end
 ```
 
-Use `.sd-card` alone (or with `.sd-card--simple`) for a simple card, or add
-`.sd-card--accent`, `.sd-card--outline`, or `.sd-card--glass`. They use
-Reveal.js theme colors by default. Type `sdml-card` for a snippet; class
+For light backgrounds, add `.sd-card--light-paper` or `.sd-card--light-pastel`;
+for dark backgrounds, try `.sd-card--dark-aurora` or `.sd-card--dark-glass`.
+These variants have fixed light or dark surfaces and text colors; they remain
+legible regardless of the Reveal.js theme. Use `.sd-card` alone (or with
+`.sd-card--simple`), `.sd-card--accent`, `.sd-card--outline`, or
+`.sd-card--glass` for theme-adaptive styles. Type `sdml-card` for a snippet; class
 completion is available inside styled blocks. Cards can use matching
 `data-id` attributes for Auto-Animate. See `examples/sdml/24-cards.slidedeck`.
+
+Use `.sd-card--info`, `.sd-card--success`, `.sd-card--warning`, or
+`.sd-card--failure` for light status cards. Include a text label so the
+meaning does not rely on color alone. Cards have a subtle hover shadow
+transition by default; add `.sd-card--no-hover` to disable it. The effect is also
+disabled when the user requests reduced motion or the device cannot hover.
+Status colors can be customized with `--sd-card-color`,
+`--sd-card-background`, and `--sd-card-status-accent` (their border color).
+Set these on a specific status selector to customize one variant.
 
 Override defaults in metadata, for example:
 
@@ -227,12 +243,14 @@ Override defaults in metadata, for example:
 {
     author: "Your Name"
     title: "My Presentation"
-    css: ".reveal .sd-card { --sd-card-radius: 2em; --sd-card-accent: teal; }"
+    css: ".reveal .sd-card { --sd-card-radius: 25px; --sd-card-accent: teal; }"
 }
 ```
 
 Other supported variables are `--sd-card-background`, `--sd-card-color`,
 `--sd-card-padding`, and `--sd-card-shadow`. User CSS comes after card defaults.
+In metadata CSS, type `--sd-card-` inside a rule to discover the variables
+and their descriptions; color variables also offer CSS color completions.
 For more extensive changes, run **SlideDeck: Export Card Styles**, edit the
 exported `cards.css`, and load it with `css: "@file:cards.css"` in metadata.
 The path is relative to the presentation, or to the imported template if the
@@ -240,7 +258,20 @@ template supplies it. Save the presentation first; missing files are reported
 as compilation errors. The file is embedded at compilation time, so it travels
 with exported HTML. Relative `url(...)` and `@import` references inside it are
 still resolved by the browser against the generated HTML, not the CSS file.
-In VS Code, saving the loaded CSS file refreshes the preview.
+In VS Code, saving either loaded CSS file refreshes the preview.
+
+A reusable template can set card variables with the same syntax:
+
+```sdml
+@template
+{
+    author: "Your Name"
+    css: ".reveal .sd-card { --sd-card-radius: 25px; --sd-card-accent: teal; }"
+}
+```
+
+An importing presentation can append its own CSS to override those variables
+or add others. CSS specificity and `!important` still apply.
 
 **Migration:** replace the closing `:::` or `::::` of each styled or
 animated block with `::: end`. Quiz and synchronized-fragment delimiters

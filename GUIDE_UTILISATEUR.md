@@ -773,6 +773,10 @@ Placez ces options après `css` et avant
 image définie dans la présentation est relative à celle-ci. `footer: "false"`
 désactive le pied de page.
 
+Le CSS de la présentation s'ajoute après celui du template au lieu de le
+remplacer. La cascade CSS habituelle s'applique (spécificité et `!important`
+compris). Chaque chemin `@file:` est relatif au fichier qui le déclare.
+
 ### Exemple - Utilisation du template Academic
 
 ```sdml
@@ -1099,11 +1103,25 @@ Un texte mis en valeur.
 ::: end
 ```
 
-Utilisez `.sd-card` seul pour une carte simple, ou ajoutez
-`.sd-card--accent`, `.sd-card--outline` ou `.sd-card--glass`. Le snippet
-`sdml-card` et la complétion des classes facilitent leur insertion. Les cartes
-utilisent les couleurs du thème et peuvent être animées avec `data-id`.
-Consultez `examples/sdml/24-cards.slidedeck`.
+Pour un fond clair, ajoutez `.sd-card--light-paper` ou
+`.sd-card--light-pastel` ; pour un fond sombre, `.sd-card--dark-aurora` ou
+`.sd-card--dark-glass`. Ces variantes définissent leur propre couleur de fond
+et de texte. `.sd-card` seul, `.sd-card--accent`, `.sd-card--outline` et
+`.sd-card--glass` s'adaptent aux couleurs du thème. Le snippet `sdml-card`
+et la complétion facilitent leur insertion ; `data-id` permet de les animer.
+Consultez `examples/sdml/24-cards.slidedeck` : il importe
+`examples/templates/card-theme.slidedeck`, conserve le rayon des cartes du
+template et remplace sa couleur d'accent dans la présentation.
+
+Pour un message d'état, utilisez `.sd-card--info`, `.sd-card--success`,
+`.sd-card--warning` ou `.sd-card--failure` avec `.sd-card`. Ces cartes ont un
+fond clair ; indiquez aussi l'état en texte, sans dépendre uniquement de la
+couleur. Les cartes ont une transition discrète de l'ombre au survol ;
+ajoutez `.sd-card--no-hover` pour la désactiver. Elle est aussi désactivée si le
+mouvement réduit est demandé ou si l'appareil ne permet pas le survol.
+Personnalisez leur texte, fond et bordure avec `--sd-card-color`,
+`--sd-card-background` et `--sd-card-status-accent`, éventuellement sur le
+sélecteur d'une seule variante.
 
 Personnalisez les variables CSS dans la métadonnée `css` :
 
@@ -1111,9 +1129,15 @@ Personnalisez les variables CSS dans la métadonnée `css` :
 {
     author: "Votre nom"
     title: "Présentation"
-    css: ".reveal .sd-card { --sd-card-radius: 2em; --sd-card-accent: teal; }"
+    css: ".reveal .sd-card { --sd-card-radius: 25px; --sd-card-accent: teal; }"
 }
 ```
+
+Dans une règle CSS, saisissez `--sd-card-` pour découvrir les variables et leur
+description par complétion. Les variables de couleur proposent aussi les couleurs CSS.
+Les variables disponibles sont `--sd-card-padding`, `--sd-card-radius`,
+`--sd-card-color`, `--sd-card-background`, `--sd-card-shadow`, `--sd-card-accent`
+et `--sd-card-status-accent`.
 
 Pour modifier toute la feuille, lancez **SlideDeck: Export Card Styles**,
 éditez la copie puis utilisez `css: "@file:cards.css"`. Le chemin est relatif
@@ -1122,6 +1146,19 @@ la métadonnée. La présentation doit être enregistrée. Le CSS est intégré 
 HTML généré ; les références `url(...)` et `@import` restent relatives au HTML
 dans le navigateur. Dans VS Code, enregistrer cette feuille actualise la
 prévisualisation.
+
+Ces variables peuvent aussi être définies dans un template partagé :
+
+```sdml
+@template
+{
+    author: "Votre nom"
+    css: ".reveal .sd-card { --sd-card-radius: 25px; --sd-card-accent: teal; }"
+}
+```
+
+La présentation importatrice peut ensuite ajouter son propre CSS pour
+surcharger certaines variables sans perdre les autres.
 
 ### 5. Médias
 
