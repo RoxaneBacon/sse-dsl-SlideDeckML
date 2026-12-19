@@ -55,11 +55,23 @@ Content
 {auto-animate}
 
 :::{data-id: 'ccc'}
-:::{rotate: 10; translate: '72px 72px'}
+:::{rotate: 10; translate: '72px 72px'; data-id: 'sd-auto-ec5934f60e6ff22940fe97b1'}
 Content
 ::: end
 ::: end
 
-::: {color: 'red'}
+::: {color: 'red'; data-id: 'sd-auto-a22dbee1fb8bc8debdc46802'}
+[Content]{border-style: dashed; border: 2mm; border-color: blueviolet;}
+::: end
+===
+{auto-animate}
+
+:::{data-id: 'ccc'}
+:::{rotate: 10; translate: '466px 230.7px'; data-id: 'sd-auto-ec5934f60e6ff22940fe97b1'}
+Content
+::: end
+::: end
+
+::: {color: 'red'; data-id: 'sd-auto-a22dbee1fb8bc8debdc46802'; translate: '465.7px -5.1px'}
 [Content]{border-style: dashed; border: 2mm; border-color: blueviolet;}
 ::: end

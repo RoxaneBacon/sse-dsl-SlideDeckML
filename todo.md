@@ -1,6 +1,8 @@
 # list of features to implement
 
-- presenter view plugin to add in the generated code 
-- what about notes for presenters ?
+- helping agent to know it
+- how to make it more appealing
+- css card helper
+- diff between lotie and css ?
 
  
