@@ -204,6 +204,44 @@ Inner content
 ::: end
 ```
 
+### Built-in cards
+
+Cards are available without imports in previews and generated HTML:
+
+```sdml
+::: {.sd-card .sd-card--accent}
+### Key idea
+An important point.
+::: end
+```
+
+Use `.sd-card` alone (or with `.sd-card--simple`) for a simple card, or add
+`.sd-card--accent`, `.sd-card--outline`, or `.sd-card--glass`. They use
+Reveal.js theme colors by default. Type `sdml-card` for a snippet; class
+completion is available inside styled blocks. Cards can use matching
+`data-id` attributes for Auto-Animate. See `examples/sdml/24-cards.slidedeck`.
+
+Override defaults in metadata, for example:
+
+```sdml
+{
+    author: "Your Name"
+    title: "My Presentation"
+    css: ".reveal .sd-card { --sd-card-radius: 2em; --sd-card-accent: teal; }"
+}
+```
+
+Other supported variables are `--sd-card-background`, `--sd-card-color`,
+`--sd-card-padding`, and `--sd-card-shadow`. User CSS comes after card defaults.
+For more extensive changes, run **SlideDeck: Export Card Styles**, edit the
+exported `cards.css`, and load it with `css: "@file:cards.css"` in metadata.
+The path is relative to the presentation, or to the imported template if the
+template supplies it. Save the presentation first; missing files are reported
+as compilation errors. The file is embedded at compilation time, so it travels
+with exported HTML. Relative `url(...)` and `@import` references inside it are
+still resolved by the browser against the generated HTML, not the CSS file.
+In VS Code, saving the loaded CSS file refreshes the preview.
+
 **Migration:** replace the closing `:::` or `::::` of each styled or
 animated block with `::: end`. Quiz and synchronized-fragment delimiters
 are unchanged. A `::::` opening retains its column-layout defaults.
@@ -623,6 +661,7 @@ The `examples/` folder contains comprehensive examples demonstrating all feature
 | `20-qrcode.slidedeck` | QR code generation |
 | `21-quiz.slidedeck` | Interactive quiz system |
 | `23-auto-animate.slidedeck` | Auto-Animate card-to-banner example |
+| `24-cards.slidedeck` | Built-in card variants and Auto-Animate |
 | `complete-demo.slidedeck` | Comprehensive feature showcase |
 
 ## Interactive Quiz Server
@@ -662,7 +701,7 @@ Configure your presentation at the top of your `.sdml` file:
     title: "Presentation Title"
     theme: "black"          // Options: black, white, league, beige, sky, night, serif, simple, solarized
     logo: "path/to/logo.png"
-    css: "custom-styles.css"
+    css: "@file:custom-styles.css"
     chalkboard: "true"
     chalkboard-theme: "chalkboard"
 }

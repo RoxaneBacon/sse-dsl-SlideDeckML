@@ -88,6 +88,10 @@ async function main() {
     result = await complete('===\n::: {back|}');
     assert.match(apply(result, 'background-color'), /background-color: \$0;/);
     item(result, 'data-id');
+    result = await complete('===\n::: {.sd-card .sd-card--a|}');
+    assert.strictEqual(apply(result, '.sd-card--accent'), '===\n::: {.sd-card .sd-card--accent}');
+    result = await complete("===\n::: {color: '.sd-|'}");
+    assert.ok(!result.items.some(candidate => candidate.label === '.sd-card'));
     result = await complete("===\n::: {color: 're|'}");
     assert.strictEqual(apply(result, 'red'), "===\n::: {color: 'red'}");
     result = await complete("===\n::: {color: 're|");
@@ -109,6 +113,7 @@ async function main() {
     result = await complete('===\nsdml-|');
     item(result, 'sdml-auto-animate');
     item(result, 'sdml-slide');
+    item(result, 'sdml-card');
     result = await complete('===\n{auto-|imate}');
     assert.strictEqual(apply(result, '{auto-animate}'), '===\n{auto-animate}');
     result = await complete('===\n# Title\nsdml-|');

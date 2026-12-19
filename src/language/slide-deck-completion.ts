@@ -129,6 +129,18 @@ export class SlideDeckCompletionProvider extends DefaultCompletionProvider {
             const end = Math.min(endBrace < 0 ? text.length : endBrace, lineEnd < 0 ? text.length : lineEnd);
             if (offset <= end) {
                 const current = text.slice(styleStart, offset).split(/[;,]/).pop() || '';
+                if (block && /^\s*(?:\.[\w-]+\s+)*\.[\w-]*$/.test(current)) {
+                    const prefix = current.match(/\.[\w-]*$/)![0];
+                    const suffix = text.slice(offset, end).match(/^[\w-]*/)?.[0].length || 0;
+                    const items = ['sd-card', 'sd-card--simple', 'sd-card--accent', 'sd-card--outline', 'sd-card--glass']
+                        .map(name => ({
+                            label: `.${name}`, kind: CompletionItemKind.Class,
+                            textEdit: TextEdit.replace({
+                                start: doc.positionAt(offset - prefix.length), end: doc.positionAt(offset + suffix)
+                            }, `.${name}`)
+                        }));
+                    return CompletionList.create(items, false);
+                }
                 const animationValue = /^\s*animate\s*:\s*['"]([^'"]*)$/.exec(current);
                 if (block && animationValue) return valueCompletions(doc, offset, animationValue[1], fragmentAnimations);
                 if (/^\s*(?:animate|index|data-id|note|footnote)\s*:/.test(current)) {

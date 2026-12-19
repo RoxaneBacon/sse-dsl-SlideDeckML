@@ -1,0 +1,23 @@
+.reveal .sd-card {
+    box-sizing: border-box;
+    padding: var(--sd-card-padding, 1em);
+    border-radius: var(--sd-card-radius, 0.6em);
+    color: var(--sd-card-color, var(--r-main-color, #222));
+    background: var(--sd-card-background, var(--r-background-color, #fff));
+    box-shadow: var(--sd-card-shadow, 0 0.2em 0.8em rgba(0, 0, 0, 0.18));
+}
+
+.reveal .sd-card--accent {
+    border-inline-start: 0.25em solid var(--sd-card-accent, var(--r-link-color, #2563eb));
+}
+
+.reveal .sd-card--outline {
+    border: 0.07em solid var(--sd-card-accent, var(--r-link-color, #2563eb));
+    box-shadow: none;
+}
+
+.reveal .sd-card--glass {
+    background: var(--sd-card-background, rgba(127, 127, 127, 0.18));
+    border: 0.05em solid rgba(127, 127, 127, 0.4);
+    backdrop-filter: blur(12px);
+}

@@ -42,6 +42,7 @@ const vscode = {
         isTrusted: true,
         workspaceFolders: [],
         onDidChangeTextDocument: listen('change'),
+        onDidSaveTextDocument: listen('save'),
         applyEdit: async edit => {
             callbacks.lastEdit = edit;
             const { range, text } = edit.change;
@@ -325,6 +326,23 @@ async function main() {
     await sleep(600);
     callbacks.message({ type: 'ready' });
     assert.deepStrictEqual(messages.pop(), { type: 'slide', index: 2 });
+
+    const cssPath = path.join(require('os').tmpdir(), `slidedeck-preview-cards-${process.pid}.css`);
+    const fs = require('fs');
+    try {
+        fs.writeFileSync(cssPath, '.reveal .sd-card { color: red; }');
+        document.text = `{\nauthor: "A"\ntitle: "T"\ncss: "@file:../${path.basename(cssPath)}"\n}\n===\n::: {.sd-card}\nCard\n::: end`;
+        document.version++;
+        callbacks.change({ document });
+        await sleep(600);
+        assert.ok(panel.webview.html.includes('.reveal .sd-card { color: red; }'));
+        fs.writeFileSync(cssPath, '.reveal .sd-card { color: blue; }');
+        callbacks.save({ uri: { scheme: 'file', fsPath: cssPath } });
+        await sleep(600);
+        assert.ok(panel.webview.html.includes('.reveal .sd-card { color: blue; }'));
+    } finally {
+        fs.unlinkSync(cssPath);
+    }
 
     const originalCompile = CompilerService.prototype.compile;
     CompilerService.prototype.compile = async function(source, ...args) {

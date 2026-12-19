@@ -19,6 +19,7 @@ export interface CompilationResult {
     imageMappings?: Array<{ start: number; end: number; content: string }>;
     blockMappings?: Array<{ start: number; end: number; content: string; style?: string }>;
     hasInteractiveElements?: boolean;
+    cssFilePath?: string;
 }
 
 export interface SlideMapping {
@@ -78,6 +79,8 @@ export class CompilerService {
 
             // Extract AST
             const presentation = document.parseResult.value as Presentation;
+            let cssSourceFilePath = sourceFilePath;
+            let cssFilePath: string | undefined;
             if (presentation.templateDefinition) {
                 throw new Error('A template definition can only be used through @import.');
             }
@@ -112,6 +115,7 @@ export class CompilerService {
                 }
                 const overrides = presentation.overrides;
                 const templateMetadata = header.metadata ?? header.templateDefinition!.metadata;
+                if (templateMetadata.css && overrides?.css === undefined) cssSourceFilePath = templatePath;
                 const values = { ...templateMetadata };
                 if (overrides) {
                     const keys = ['author', 'title', 'theme', 'logo', 'css', 'footer', 'coverImage', 'transition', 'chalkboard',
@@ -132,6 +136,21 @@ export class CompilerService {
                     values.coverImage = path.resolve(path.dirname(templatePath), templateMetadata.coverImage);
                 }
                 presentation.metadata = { ...values, $container: presentation, $type: 'Metadata', author: values.author, title: values.title };
+            }
+
+            const css = presentation.metadata?.css;
+            if (css?.startsWith('@file:')) {
+                const cssPath = css.slice('@file:'.length).trim();
+                if (!cssPath || path.isAbsolute(cssPath) || cssPath.includes('\0')) {
+                    throw new Error('CSS file must be a non-empty path relative to the presentation or template.');
+                }
+                if (!cssSourceFilePath) throw new Error('Save the presentation before loading a CSS file.');
+                cssFilePath = path.resolve(path.dirname(cssSourceFilePath), cssPath);
+                try {
+                    presentation.metadata!.css = await fs.readFile(cssFilePath, 'utf8');
+                } catch (error) {
+                    throw new Error(`Cannot read CSS file "${cssPath}": ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
 
             // Generate HTML
@@ -167,6 +186,7 @@ export class CompilerService {
                 slideEndOffsets: (presentation.slides?.slides || []).map(slide => slide.$cstNode?.end ?? -1),
                 imageMappings: generator.getImageMappings(),
                 blockMappings: generator.getBlockMappings(),
+                cssFilePath,
                 hasInteractiveElements: InteractiveElementDetector.hasInteractiveElements(presentation)
             };
 

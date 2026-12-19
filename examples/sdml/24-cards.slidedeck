@@ -1,0 +1,41 @@
+{
+    author: "SlideDeck Team"
+    title: "Built-in cards"
+    theme: "white"
+}
+===
+# Simple card
+::: {.sd-card}
+### A clear idea
+Use the base card for content that deserves emphasis.
+::: end
+===
+# Accent card
+::: {.sd-card .sd-card--accent}
+### Highlight a point
+The accent follows the presentation theme's link color.
+::: end
+===
+# Outline card
+::: {.sd-card .sd-card--outline}
+### A lighter touch
+An outline gives the card structure without a shadow.
+::: end
+===
+# Glass card
+::: {.sd-card .sd-card--glass}
+### A translucent surface
+This card works well over a colored background or image.
+::: end
+===
+{auto-animate}
+::: {.sd-card .sd-card--accent; data-id: 'idea'; width: '350px'}
+### An idea grows
+Duplicate this slide and adjust the card to animate it.
+::: end
+===
+{auto-animate}
+::: {.sd-card .sd-card--accent; data-id: 'idea'; width: '750px'}
+### An idea grows
+Duplicate this slide and adjust the card to animate it.
+::: end

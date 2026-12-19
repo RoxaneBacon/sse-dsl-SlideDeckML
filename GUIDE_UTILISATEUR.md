@@ -80,7 +80,7 @@ Les métadonnées définissent les informations générales de votre présentati
 | `title`                        | Oui         | Titre de la présentation                                    |
 | `theme`                        | Non         | Thème visuel (ex: "dark", "light")                          |
 | `logo`                         | Non         | URL du logo                                                 |
-| `css`                          | Non         | URL d'une feuille de style personnalisée                    |
+| `css`                          | Non         | CSS en ligne ou fichier local (`@file:chemin.css`)          |
 | `footer`                       | Non         | Pied de page avec titre et auteur (`"true"` ou `"false"`)   |
 | `cover-image`                  | Non         | Image locale ou URI base64 sous le contenu de la première slide |
 | `transition`                   | Non         | Transition souhaitée au travers des slides                  |
@@ -1088,6 +1088,41 @@ Une preview de vos slides est disponible afin de vous aider à créer en tout si
 - **Utilisez une palette cohérente** de couleurs
 - **Testez la lisibilité** (contraste texte/fond)
 
+### Cartes intégrées
+
+Les cartes sont disponibles sans import :
+
+```sdml
+::: {.sd-card .sd-card--accent}
+### Idée importante
+Un texte mis en valeur.
+::: end
+```
+
+Utilisez `.sd-card` seul pour une carte simple, ou ajoutez
+`.sd-card--accent`, `.sd-card--outline` ou `.sd-card--glass`. Le snippet
+`sdml-card` et la complétion des classes facilitent leur insertion. Les cartes
+utilisent les couleurs du thème et peuvent être animées avec `data-id`.
+Consultez `examples/sdml/24-cards.slidedeck`.
+
+Personnalisez les variables CSS dans la métadonnée `css` :
+
+```sdml
+{
+    author: "Votre nom"
+    title: "Présentation"
+    css: ".reveal .sd-card { --sd-card-radius: 2em; --sd-card-accent: teal; }"
+}
+```
+
+Pour modifier toute la feuille, lancez **SlideDeck: Export Card Styles**,
+éditez la copie puis utilisez `css: "@file:cards.css"`. Le chemin est relatif
+au fichier de présentation, ou au template importé si c'est lui qui fournit
+la métadonnée. La présentation doit être enregistrée. Le CSS est intégré au
+HTML généré ; les références `url(...)` et `@import` restent relatives au HTML
+dans le navigateur. Dans VS Code, enregistrer cette feuille actualise la
+prévisualisation.
+
 ### 5. Médias
 
 - **Optimisez la taille** des images
@@ -1112,6 +1147,7 @@ Consultez les exemples fournis dans le dossier `examples/sdml/` :
 - `16-fragments.slidedeck` - Animations de fragments
 - `17-transitions.slidedeck` - Transitions entre slides
 - `23-auto-animate.slidedeck` - Carte qui s'agrandit en bannière
+- `24-cards.slidedeck` - Cartes intégrées et Auto-Animate
 - `complete-demo.slidedeck` - Démonstration complète de toutes les fonctionnalités
 
 ### Templates prêts à l'emploi
